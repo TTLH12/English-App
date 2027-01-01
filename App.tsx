@@ -21,6 +21,7 @@ import { VocabularyScreen } from './src/screens/VocabularyScreen';
 import { ReadScreen } from './src/screens/ReadScreen';
 import { SpeakScreen } from './src/screens/SpeakScreen';
 import { GrammarScreen } from './src/screens/GrammarScreen';
+import { PracticeScreen } from './src/screens/PracticeScreen';
 import { AssistantScreen } from './src/screens/AssistantScreen';
 import { ImportScreen } from './src/screens/ImportScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -35,6 +36,7 @@ const NAV_ITEMS: Array<{
   { key: 'vocabulary', label: 'Từ vựng', icon: 'layers' },
   { key: 'read', label: 'Đọc', icon: 'book-open' },
   { key: 'speak', label: 'Giao tiếp', icon: 'message-circle' },
+  { key: 'practice', label: 'Luyện tập', icon: 'headphones' },
   { key: 'assistant', label: 'Trợ lý AI', icon: 'help-circle' },
   { key: 'import', label: 'Nhập dữ liệu', icon: 'upload' },
   { key: 'grammar', label: 'Ngữ pháp', icon: 'edit-3' },
@@ -90,6 +92,8 @@ const AppShell: React.FC = () => {
         return <SpeakScreen />;
       case 'grammar':
         return <GrammarScreen />;
+      case 'practice':
+        return <PracticeScreen />;
       case 'assistant':
         return <AssistantScreen />;
       case 'import':

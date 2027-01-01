@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { getWordById } from '../services/dictionary';
@@ -24,8 +24,45 @@ export const ProfileScreen: React.FC = () => {
     resetAllData,
   } = useApp();
   const [showTest, setShowTest] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
 
   const reviewedCount = Object.keys(state.reviews).length;
+
+  const last7Days = useMemo(() => {
+    const out: Array<{ label: string; key: string; count: number }> = [];
+    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+      out.push({
+        label: i === 0 ? 'Nay' : dayNames[d.getDay()],
+        key,
+        count: state.activityHistory[key] ?? 0,
+      });
+    }
+    return out;
+  }, [state.activityHistory]);
+
+  const maxAct = Math.max(1, ...last7Days.map((d) => d.count));
+
+  const exportBackup = () => {
+    const json = JSON.stringify(state, null, 2);
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lexi-backup-${state.lastStudyDate}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setBackupMsg('Đã tải file sao lưu lexi-backup.json về máy tính!');
+    } else {
+      setBackupMsg(`Đã sẵn sàng ${state.bookmarks.length} từ lưu & ${reviewedCount} tiến độ SRS (hãy mở bản Web để tải file JSON).`);
+    }
+  };
 
   return (
     <ScrollView
@@ -70,6 +107,43 @@ export const ProfileScreen: React.FC = () => {
           <Text style={[styles.statLabel, { color: theme.muted }]}>Từ đã lưu</Text>
         </PaperCard>
       </View>
+
+      {/* 7-day calm activity strip */}
+      <PaperCard theme={theme} style={{ gap: 10, marginTop: 14 }}>
+        <View style={styles.settingHead}>
+          <Text style={[styles.settingTitle, { color: theme.ink }]}>Nhịp học 7 ngày qua</Text>
+          <Text style={{ fontSize: 12, color: theme.subtle }}>
+            {last7Days.reduce((s, d) => s + d.count, 0)} lượt hoạt động
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 64 }}>
+          {last7Days.map((d) => {
+            const pct = Math.max(10, Math.round((d.count / maxAct) * 100));
+            return (
+              <View key={d.key} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+                <View
+                  style={{
+                    width: '100%',
+                    height: 44,
+                    justifyContent: 'flex-end',
+                    alignItems: 'center',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: '72%',
+                      height: d.count > 0 ? `${pct}%` : 4,
+                      borderRadius: 6,
+                      backgroundColor: d.count > 0 ? theme.accent : theme.surfaceStrong,
+                    }}
+                  />
+                </View>
+                <Text style={{ fontSize: 11, color: theme.muted }}>{d.label}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </PaperCard>
 
       {/* Level Switcher */}
       <PaperCard theme={theme} style={{ gap: 10, marginTop: 16 }}>
@@ -222,17 +296,30 @@ export const ProfileScreen: React.FC = () => {
         )}
       </View>
 
-      {/* Reset */}
-      <PrimaryButton
-        theme={theme}
-        label="Đặt lại dữ liệu học mẫu"
-        variant="outline"
-        icon="rotate-ccw"
-        onPress={() => {
-          void resetAllData();
-        }}
-        style={{ marginTop: 22 }}
-      />
+      {/* Backup & Reset */}
+      <View style={{ gap: 10, marginTop: 22 }}>
+        <PrimaryButton
+          theme={theme}
+          label="Sao lưu tiến độ học (Xuất JSON)"
+          variant="soft"
+          icon="download"
+          onPress={exportBackup}
+        />
+        {backupMsg ? (
+          <Text style={{ fontSize: 12, color: theme.success, textAlign: 'center' }}>
+            {backupMsg}
+          </Text>
+        ) : null}
+        <PrimaryButton
+          theme={theme}
+          label="Đặt lại dữ liệu học mẫu"
+          variant="outline"
+          icon="rotate-ccw"
+          onPress={() => {
+            void resetAllData();
+          }}
+        />
+      </View>
 
       <PlacementModal
         visible={showTest}

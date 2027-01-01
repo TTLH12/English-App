@@ -174,7 +174,25 @@ export const HomeScreen: React.FC = () => {
           </PaperCard>
         </Pressable>
 
-        {/* 5. AI Helper & Import */}
+        {/* 5. Practice Hub */}
+        <Pressable onPress={() => setRoute('practice')}>
+          <PaperCard theme={theme} style={styles.featureCard}>
+            <View style={[styles.iconBox, { backgroundColor: theme.surface }]}>
+              <Feather name="headphones" size={20} color={theme.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.featureTitle, { color: theme.ink }]}>
+                Luyện tập tổng hợp (4 kỹ năng)
+              </Text>
+              <Text style={[styles.featureDesc, { color: theme.muted }]}>
+                Nghe chép chính tả, kiểm tra phát âm, sắp xếp câu & viết nhật ký ngắn.
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={theme.subtle} />
+          </PaperCard>
+        </Pressable>
+
+        {/* 6. AI Helper & Import */}
         <View style={styles.splitRow}>
           <Pressable
             onPress={() => setRoute('assistant')}

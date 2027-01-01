@@ -4,6 +4,7 @@ import type {
   Accent,
   CEFRLevel,
   GrammarLesson,
+  JournalEntry,
   MistakeEntry,
   PersistedState,
   SRSRating,
@@ -42,6 +43,8 @@ interface AppContextValue {
   markGrammarDone: (id: string) => void;
   markReadingDone: (id: string) => void;
   addCustomContent: (words: WordEntry[], grammar: GrammarLesson[]) => void;
+  addJournalEntry: (entry: Omit<JournalEntry, 'id' | 'dateKey' | 'createdAt'>) => void;
+  recordPracticeActivity: () => void;
   setGeminiApiKey: (key: string) => void;
   resetAllData: () => Promise<void>;
 }
@@ -189,6 +192,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           lastStudyDate: today,
           reviewedToday,
           streak,
+          activityHistory: {
+            ...prev.activityHistory,
+            [today]: (prev.activityHistory[today] ?? 0) + 1,
+          },
           reviews: { ...prev.reviews, [wordId]: nextProgress },
           mistakes,
         };
@@ -266,6 +273,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [updateState]
   );
 
+  const addJournalEntry = useCallback(
+    (entry: Omit<JournalEntry, 'id' | 'dateKey' | 'createdAt'>) => {
+      const today = getTodayKey();
+      updateState((prev) => ({
+        ...prev,
+        lastStudyDate: today,
+        reviewedToday: prev.lastStudyDate === today ? prev.reviewedToday + 1 : 1,
+        streak: prev.streak || 1,
+        activityHistory: {
+          ...prev.activityHistory,
+          [today]: (prev.activityHistory[today] ?? 0) + 1,
+        },
+        journalEntries: [
+          {
+            ...entry,
+            id: `j-${Date.now()}`,
+            dateKey: today,
+            createdAt: Date.now(),
+          },
+          ...prev.journalEntries,
+        ].slice(0, 50),
+      }));
+    },
+    [updateState]
+  );
+
+  const recordPracticeActivity = useCallback(() => {
+    const today = getTodayKey();
+    updateState((prev) => ({
+      ...prev,
+      lastStudyDate: today,
+      reviewedToday: prev.lastStudyDate === today ? prev.reviewedToday + 1 : 1,
+      streak: prev.streak || 1,
+      activityHistory: {
+        ...prev.activityHistory,
+        [today]: (prev.activityHistory[today] ?? 0) + 1,
+      },
+    }));
+  }, [updateState]);
+
   const setGeminiApiKey = useCallback(
     (key: string) => {
       updateState((prev) => ({ ...prev, geminiApiKey: key.trim() }));
@@ -304,6 +351,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       markGrammarDone,
       markReadingDone,
       addCustomContent,
+      addJournalEntry,
+      recordPracticeActivity,
       setGeminiApiKey,
       resetAllData,
     }),
@@ -328,6 +377,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       markGrammarDone,
       markReadingDone,
       addCustomContent,
+      addJournalEntry,
+      recordPracticeActivity,
       setGeminiApiKey,
       resetAllData,
     ]

@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local build artifacts & temp dictionary dumps
+*.apk
+*.aab
+scripts/data/*.db

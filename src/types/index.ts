@@ -11,6 +11,7 @@ export type TabRoute =
   | 'speak'
   | 'read'
   | 'grammar'
+  | 'practice'
   | 'assistant'
   | 'import'
   | 'profile';
@@ -132,6 +133,16 @@ export interface PlacementQuestion {
   weight: number; // 1 = A1/A2, 2 = B1/B2, 3 = C1/C2
 }
 
+export interface JournalEntry {
+  id: string;
+  dateKey: string;
+  promptEn: string;
+  text: string;
+  wordCount: number;
+  feedbackVi: string;
+  createdAt: number;
+}
+
 export interface PersistedState {
   version: number;
   hasOnboarded: boolean;
@@ -151,5 +162,7 @@ export interface PersistedState {
   completedReadingIds: string[];
   customWords: WordEntry[];
   customGrammar: GrammarLesson[];
+  activityHistory: Record<string, number>;
+  journalEntries: JournalEntry[];
   geminiApiKey?: string;
 }

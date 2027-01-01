@@ -31,6 +31,8 @@ export function createDefaultState(): PersistedState {
     completedReadingIds: [],
     customWords: [],
     customGrammar: [],
+    activityHistory: {},
+    journalEntries: [],
     geminiApiKey: '',
   };
 }
@@ -56,6 +58,11 @@ export async function loadPersistedState(): Promise<PersistedState> {
         : [],
       customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
       customGrammar: Array.isArray(parsed.customGrammar) ? parsed.customGrammar : [],
+      activityHistory:
+        parsed.activityHistory && typeof parsed.activityHistory === 'object'
+          ? parsed.activityHistory
+          : {},
+      journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
       geminiApiKey: typeof parsed.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
     };
 
