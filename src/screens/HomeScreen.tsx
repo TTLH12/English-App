@@ -1,0 +1,376 @@
+import React, { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useApp } from '../context/AppContext';
+import { CORE_WORDS } from '../data/dictionary';
+import { getAllLevelCounts, getWordsByLevel } from '../services/dictionary';
+import { isDueForReview, isWeakWord } from '../services/sm2';
+import { speakEnglish } from '../services/speech';
+import { FONT_SERIF, LEVEL_LABELS } from '../theme/theme';
+import { Badge, PageTitle, PaperCard, ProgressBar } from '../components/UI';
+
+export const HomeScreen: React.FC = () => {
+  const { state, theme, setRoute, openWord } = useApp();
+
+  const counts = useMemo(() => getAllLevelCounts(), []);
+  const totalWords = useMemo(
+    () => Object.values(counts).reduce((sum, n) => sum + n, 0),
+    [counts]
+  );
+  const levelWords = useMemo(() => getWordsByLevel(state.selectedLevel), [state.selectedLevel]);
+  const dueCount = useMemo(
+    () => levelWords.filter((w) => isDueForReview(state.reviews[w.id])).length,
+    [levelWords, state.reviews]
+  );
+  const weakCount = useMemo(
+    () => Object.values(state.reviews).filter((r) => isWeakWord(r)).length,
+    [state.reviews]
+  );
+
+  // Word of the day chosen from user's curated level pool
+  const wordOfDay = useMemo(() => {
+    const pool = CORE_WORDS.filter((w) => w.level === state.selectedLevel);
+    const list = pool.length > 0 ? pool : CORE_WORDS;
+    const dayIndex = new Date().getDate() % list.length;
+    return list[dayIndex];
+  }, [state.selectedLevel]);
+
+  const progressRatio = state.dailyGoal > 0 ? state.reviewedToday / state.dailyGoal : 0;
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.bg }}
+      contentContainerStyle={styles.scroll}
+      showsVerticalScrollIndicator={false}
+    >
+      <PageTitle
+        theme={theme}
+        kicker={`Cấp độ ${state.selectedLevel} · ${LEVEL_LABELS[state.selectedLevel].title}`}
+        title={`Chào ${state.displayName}, hôm nay bạn muốn học gì?`}
+        subtitle="Chọn một mục rõ ràng bên dưới để bắt đầu ngay."
+        right={
+          <Pressable
+            onPress={() => setRoute('profile')}
+            style={[
+              styles.levelSwitchBtn,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.levelSwitchText, { color: theme.ink }]}>
+              Đổi cấp độ
+            </Text>
+          </Pressable>
+        }
+      />
+
+      {/* Compact Daily Progress */}
+      <PaperCard theme={theme} style={styles.goalCard}>
+        <View style={styles.goalRow}>
+          <Text style={[styles.goalLabel, { color: theme.ink }]}>
+            Tiến độ hôm nay:{' '}
+            <Text style={{ color: theme.accent, fontWeight: '700' }}>
+              {state.reviewedToday}/{state.dailyGoal}
+            </Text>{' '}
+            lượt ôn
+          </Text>
+          <View style={styles.streakInline}>
+            <Feather name="calendar" size={13} color={theme.accent} />
+            <Text style={[styles.streakText, { color: theme.muted }]}>
+              {state.streak} ngày liên tiếp
+            </Text>
+          </View>
+        </View>
+        <ProgressBar theme={theme} value={progressRatio} height={6} />
+      </PaperCard>
+
+      {/* Clear Feature List */}
+      <Text style={[styles.sectionKicker, { color: theme.subtle }]}>
+        CHỌN TÍNH NĂNG HỌC
+      </Text>
+
+      <View style={{ gap: 10 }}>
+        {/* 1. Conversation / Chat — PROMINENT */}
+        <Pressable onPress={() => setRoute('speak')}>
+          <PaperCard
+            theme={theme}
+            style={[
+              styles.featureCard,
+              {
+                backgroundColor: theme.accentSoft,
+                borderColor: theme.accent,
+              },
+            ]}
+          >
+            <View style={[styles.iconBox, { backgroundColor: theme.accent }]}>
+              <Feather name="message-circle" size={20} color={theme.accentInk} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={styles.featureTitleRow}>
+                <Text style={[styles.featureTitle, { color: theme.ink }]}>
+                  Trò chuyện & Giao tiếp
+                </Text>
+                <Badge label="Nổi bật" bg={theme.accent} color={theme.accentInk} />
+              </View>
+              <Text style={[styles.featureDesc, { color: theme.muted }]}>
+                Chat trực tiếp theo tình huống, có gợi ý câu tự nhiên hơn & nghe mẫu.
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={theme.accent} />
+          </PaperCard>
+        </Pressable>
+
+        {/* 2. Vocabulary Flashcard / SRS */}
+        <Pressable onPress={() => setRoute('vocabulary')}>
+          <PaperCard theme={theme} style={styles.featureCard}>
+            <View style={[styles.iconBox, { backgroundColor: theme.surface }]}>
+              <Feather name="layers" size={20} color={theme.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.featureTitle, { color: theme.ink }]}>
+                Học từ vựng ({state.selectedLevel})
+              </Text>
+              <Text style={[styles.featureDesc, { color: theme.muted }]}>
+                {counts[state.selectedLevel].toLocaleString('vi-VN')} từ cấp {state.selectedLevel} ·{' '}
+                {dueCount} từ cần ôn bằng Flashcard & Quiz.
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={theme.subtle} />
+          </PaperCard>
+        </Pressable>
+
+        {/* 3. Dictionary */}
+        <Pressable onPress={() => setRoute('dictionary')}>
+          <PaperCard theme={theme} style={styles.featureCard}>
+            <View style={[styles.iconBox, { backgroundColor: theme.surface }]}>
+              <Feather name="search" size={20} color={theme.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.featureTitle, { color: theme.ink }]}>
+                Từ điển Anh–Việt offline
+              </Text>
+              <Text style={[styles.featureDesc, { color: theme.muted }]}>
+                Tra nhanh {totalWords.toLocaleString('vi-VN')} từ A1–C2, phiên âm IPA & ví dụ.
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={theme.subtle} />
+          </PaperCard>
+        </Pressable>
+
+        {/* 4. Reading & Listening */}
+        <Pressable onPress={() => setRoute('read')}>
+          <PaperCard theme={theme} style={styles.featureCard}>
+            <View style={[styles.iconBox, { backgroundColor: theme.surface }]}>
+              <Feather name="book-open" size={20} color={theme.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.featureTitle, { color: theme.ink }]}>
+                Đọc & Nghe ngắn
+              </Text>
+              <Text style={[styles.featureDesc, { color: theme.muted }]}>
+                Chạm vào từng từ trong bài để tra nghĩa ngay, chỉnh tốc độ đọc.
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={20} color={theme.subtle} />
+          </PaperCard>
+        </Pressable>
+
+        {/* 5. AI Helper & Import */}
+        <View style={styles.splitRow}>
+          <Pressable
+            onPress={() => setRoute('assistant')}
+            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+          >
+            <Feather name="help-circle" size={18} color={theme.accent} />
+            <Text style={[styles.halfTitle, { color: theme.ink }]}>AI hỗ trợ học</Text>
+            <Text style={[styles.halfDesc, { color: theme.muted }]}>
+              Hỏi nghĩa, sửa câu & ngữ pháp
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setRoute('import')}
+            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+          >
+            <Feather name="upload" size={18} color={theme.accent} />
+            <Text style={[styles.halfTitle, { color: theme.ink }]}>Nhập file / link</Text>
+            <Text style={[styles.halfDesc, { color: theme.muted }]}>
+              Anki, Quizlet, CSV, JSON, Sheets
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* 6. Grammar & Mistakes */}
+        <View style={styles.splitRow}>
+          <Pressable
+            onPress={() => setRoute('grammar')}
+            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+          >
+            <Feather name="edit-3" size={18} color={theme.accent} />
+            <Text style={[styles.halfTitle, { color: theme.ink }]}>Ngữ pháp & Vietlish</Text>
+            <Text style={[styles.halfDesc, { color: theme.muted }]}>
+              Sửa lỗi diễn đạt hay gặp
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setRoute('profile')}
+            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
+          >
+            <Feather name="bookmark" size={18} color={theme.accent} />
+            <Text style={[styles.halfTitle, { color: theme.ink }]}>Sổ tay lỗi & Đã lưu</Text>
+            <Text style={[styles.halfDesc, { color: theme.muted }]}>
+              {state.bookmarks.length} lưu · {weakCount + state.mistakes.length} cần xem lại
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Word of the Day (Compact) */}
+      <Text style={[styles.sectionKicker, { color: theme.subtle, marginTop: 22 }]}>
+        TỪ GỢI Ý HÔM NAY
+      </Text>
+      <Pressable onPress={() => openWord(wordOfDay)}>
+        <PaperCard theme={theme} style={styles.wodCard}>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[styles.wodWord, { color: theme.ink }]}>{wordOfDay.word}</Text>
+              <Badge label={wordOfDay.level} bg={theme.accentSoft} color={theme.accent} />
+            </View>
+            <Text style={[styles.wodMeaning, { color: theme.muted }]}>
+              {wordOfDay.meaningVi} · “{wordOfDay.examples[0]?.en}”
+            </Text>
+          </View>
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              speakEnglish(wordOfDay.word, { accent: state.accent });
+            }}
+            style={[styles.smallAudio, { backgroundColor: theme.surface }]}
+          >
+            <Feather name="volume-2" size={16} color={theme.accent} />
+          </Pressable>
+        </PaperCard>
+      </Pressable>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  scroll: {
+    padding: 20,
+    paddingBottom: 36,
+    maxWidth: 760,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  levelSwitchBtn: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  levelSwitchText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  goalCard: {
+    padding: 14,
+    gap: 8,
+    marginBottom: 20,
+  },
+  goalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  goalLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  streakInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  streakText: {
+    fontSize: 12,
+  },
+  sectionKicker: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    marginBottom: 10,
+  },
+  featureCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    padding: 14,
+  },
+  iconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  featureTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  featureDesc: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 2,
+  },
+  splitRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  halfCard: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 14,
+    gap: 5,
+  },
+  halfTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  halfDesc: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  wodCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+  },
+  wodWord: {
+    fontFamily: FONT_SERIF,
+    fontSize: 22,
+  },
+  wodMeaning: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 3,
+  },
+  smallAudio: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
