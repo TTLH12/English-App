@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -266,7 +266,11 @@ const AppShell: React.FC = () => {
                 {state.selectedLevel} · {state.accent === 'UK' ? 'Anh–Anh' : 'Anh–Mỹ'}
               </Text>
 
-            <View style={{ gap: 4, marginTop: 20 }}>
+            <ScrollView
+              style={{ flex: 1, marginTop: 14 }}
+              contentContainerStyle={{ gap: 4, paddingBottom: 12 }}
+              showsVerticalScrollIndicator={false}
+            >
               {NAV_ITEMS.map((item) => {
                 const active = route === item.key;
                 return (
@@ -296,7 +300,7 @@ const AppShell: React.FC = () => {
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
 
             <Pressable
               onPress={toggleTheme}
