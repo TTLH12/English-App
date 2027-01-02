@@ -21,6 +21,7 @@ import {
   fetchDirectMessages,
   fetchIncomingCall,
   fetchSocialOverview,
+  isDisplayNameTaken,
   removeFriendship,
   respondFriendRequest,
   sendDirectMessage,
@@ -235,18 +236,35 @@ export const SocialScreen: React.FC = () => {
 
           <PrimaryButton
             theme={theme}
-            label={creating ? 'Đang tạo ID...' : 'Tạo tài khoản & Cấp mã ID'}
+            label={creating ? 'Đang kiểm tra tên...' : 'Tạo tài khoản & Cấp mã ID'}
             icon="check-circle"
             onPress={() => {
-              if (!nameDraft.trim()) {
+              const clean = nameDraft.trim();
+              if (!clean) {
                 setNameErr('Hãy nhập tên của bạn để người khác dễ nhận diện nhé.');
                 return;
               }
+              setNameErr(null);
               setCreating(true);
-              const newId = createAccount(nameDraft.trim());
-              upsertSocialProfile(newId, nameDraft.trim(), state.selectedLevel)
-                .catch(() => {})
-                .finally(() => setCreating(false));
+              void (async () => {
+                try {
+                  const taken = await isDisplayNameTaken(clean);
+                  if (taken) {
+                    setNameErr(`Tên "${clean}" đã có người dùng. Hãy chọn một tên khác nhé!`);
+                    return;
+                  }
+                  const newId = createAccount(clean);
+                  const res = await upsertSocialProfile(newId, clean, state.selectedLevel);
+                  if (!res.ok) {
+                    setNameErr(res.error ?? 'Tên này đã được sử dụng.');
+                  }
+                } catch {
+                  // Allow offline account creation if no network
+                  createAccount(clean);
+                } finally {
+                  setCreating(false);
+                }
+              })();
             }}
           />
         </PaperCard>
@@ -594,28 +612,53 @@ export const SocialScreen: React.FC = () => {
         </View>
 
         {editingName ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput
-              value={nameDraft}
-              onChangeText={setNameDraft}
-              placeholder="Tên mới..."
-              placeholderTextColor={theme.subtle}
-              style={[
-                styles.input,
-                { flex: 1, backgroundColor: theme.card, borderColor: theme.border, color: theme.ink },
-              ]}
-            />
-            <PrimaryButton
-              theme={theme}
-              label="Lưu"
-              onPress={() => {
-                if (nameDraft.trim()) {
-                  setDisplayName(nameDraft.trim());
-                  void upsertSocialProfile(state.userId, nameDraft.trim(), state.selectedLevel);
-                }
-                setEditingName(false);
-              }}
-            />
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput
+                value={nameDraft}
+                onChangeText={(t) => {
+                  setNameDraft(t);
+                  setNameErr(null);
+                }}
+                placeholder="Tên mới..."
+                placeholderTextColor={theme.subtle}
+                style={[
+                  styles.input,
+                  { flex: 1, backgroundColor: theme.card, borderColor: theme.border, color: theme.ink },
+                ]}
+              />
+              <PrimaryButton
+                theme={theme}
+                label="Lưu"
+                onPress={() => {
+                  const clean = nameDraft.trim();
+                  if (!clean) {
+                    setNameErr('Tên không được để trống.');
+                    return;
+                  }
+                  setNameErr(null);
+                  void (async () => {
+                    try {
+                      const taken = await isDisplayNameTaken(clean, state.userId);
+                      if (taken) {
+                        setNameErr(`Tên "${clean}" đã có người dùng. Hãy chọn tên khác!`);
+                        return;
+                      }
+                      const res = await upsertSocialProfile(state.userId, clean, state.selectedLevel);
+                      if (!res.ok) {
+                        setNameErr(res.error ?? 'Tên này đã được dùng.');
+                        return;
+                      }
+                      setDisplayName(clean);
+                      setEditingName(false);
+                    } catch {
+                      setNameErr('Không kiểm tra được tên. Hãy thử lại khi có mạng.');
+                    }
+                  })();
+                }}
+              />
+            </View>
+            {nameErr ? <Text style={{ fontSize: 12, color: theme.danger }}>{nameErr}</Text> : null}
           </View>
         ) : null}
 

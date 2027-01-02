@@ -65,16 +65,37 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return JSON.parse(text) as T;
 }
 
+export async function isDisplayNameTaken(
+  displayName: string,
+  excludeUserId?: string
+): Promise<boolean> {
+  const clean = displayName.trim();
+  if (!clean) return false;
+  const rows = await apiFetch<SocialProfile[]>(
+    `/social_profiles?display_name=ilike.${encodeURIComponent(clean)}&select=user_id,display_name&limit=5`
+  );
+  const excl = excludeUserId?.trim().toUpperCase();
+  return rows.some(
+    (r) =>
+      r.display_name.trim().toLowerCase() === clean.toLowerCase() &&
+      (!excl || r.user_id !== excl)
+  );
+}
+
 export async function upsertSocialProfile(
   userId: string,
   displayName: string,
   level: CEFRLevel
-): Promise<void> {
+): Promise<{ ok: boolean; error?: string }> {
   const cleanId = userId.trim().toUpperCase();
   const cleanName = displayName.trim().slice(0, 40) || 'Bạn';
-  await apiFetch('/social_profiles?on_conflict=user_id', {
+
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/social_profiles?on_conflict=user_id`, {
     method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    headers: {
+      ...headers(),
+      Prefer: 'resolution=merge-duplicates,return=minimal',
+    },
     body: JSON.stringify({
       user_id: cleanId,
       display_name: cleanName,
@@ -82,6 +103,18 @@ export async function upsertSocialProfile(
       updated_at: new Date().toISOString(),
     }),
   });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    if (res.status === 409 || errText.includes('23505') || errText.includes('unique_name')) {
+      return {
+        ok: false,
+        error: `Tên "${cleanName}" đã có người dùng. Hãy chọn một tên khác nhé!`,
+      };
+    }
+    throw new Error(`HTTP ${res.status}: ${errText || res.statusText}`);
+  }
+  return { ok: true };
 }
 
 export async function lookupSocialProfile(userId: string): Promise<SocialProfile | null> {
