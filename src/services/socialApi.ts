@@ -346,7 +346,46 @@ export async function updateCallStatus(
   });
 }
 
-// ===== SHARED ONLINE POMODORO SESSIONS =====
+// ===== CLOUD PROGRESS SYNC =====
+export async function saveCloudProgress(
+  userId: string,
+  progressJson: Record<string, unknown>
+): Promise<void> {
+  const cleanId = userId.trim().toUpperCase();
+  if (!cleanId) return;
+  await apiFetch('/user_progress?on_conflict=user_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      user_id: cleanId,
+      progress_json: progressJson,
+      updated_at: new Date().toISOString(),
+    }),
+  });
+}
+
+export async function loadCloudProgress(
+  userId: string
+): Promise<{ progress_json: Record<string, unknown>; updated_at: string } | null> {
+  const cleanId = userId.trim().toUpperCase();
+  if (!cleanId) return null;
+  const rows = await apiFetch<Array<{ progress_json: Record<string, unknown>; updated_at: string }>>(
+    `/user_progress?user_id=eq.${encodeURIComponent(cleanId)}&select=progress_json,updated_at&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
+// ===== SHARED ONLINE POMODORO & CINEMA SESSIONS (MAX 5 MEMBERS) =====
+export const MAX_GROUP_MEMBERS = 5;
+
+export interface GroupMember {
+  id: string;
+  name: string;
+  joined_at?: number;
+  score?: number;
+  progress?: number;
+}
+
 export interface StudySessionRow {
   room_code: string;
   host_id: string;
@@ -356,6 +395,7 @@ export interface StudySessionRow {
   remaining_sec: number;
   ends_at: number | null;
   media_url: string;
+  members?: GroupMember[];
   updated_at?: string;
 }
 
@@ -364,20 +404,28 @@ export function generateRoomCode(prefix: 'POMO' | 'DUEL'): string {
   return `${prefix}-${num}`;
 }
 
-export async function createStudySession(hostId: string): Promise<StudySessionRow> {
+export async function createStudySession(
+  hostId: string,
+  hostName?: string
+): Promise<StudySessionRow> {
+  const cleanId = hostId.trim().toUpperCase();
   const room_code = generateRoomCode('POMO');
+  const members: GroupMember[] = [
+    { id: cleanId, name: hostName?.trim() || cleanId, joined_at: Date.now() },
+  ];
   const rows = await apiFetch<StudySessionRow[]>('/study_sessions', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify({
       room_code,
-      host_id: hostId.trim().toUpperCase(),
+      host_id: cleanId,
       guest_id: null,
       phase: 'study',
       is_running: false,
       remaining_sec: 25 * 60,
       ends_at: null,
       media_url: '',
+      members,
     }),
   });
   return rows[0];
@@ -392,22 +440,39 @@ export async function fetchStudySession(roomCode: string): Promise<StudySessionR
 
 export async function joinStudySession(
   roomCode: string,
-  guestId: string
-): Promise<StudySessionRow | null> {
+  memberId: string,
+  memberName?: string
+): Promise<{ room: StudySessionRow | null; error?: string }> {
   const code = roomCode.trim().toUpperCase();
+  const cleanId = memberId.trim().toUpperCase();
   const existing = await fetchStudySession(code);
-  if (!existing) return null;
-  if (existing.host_id !== guestId.trim().toUpperCase()) {
+  if (!existing) return { room: null, error: 'Không tìm thấy mã phòng này (vd: POMO-4821).' };
+
+  const currentMembers: GroupMember[] = Array.isArray(existing.members)
+    ? [...existing.members]
+    : [{ id: existing.host_id, name: existing.host_id, joined_at: Date.now() }];
+
+  const alreadyIn = currentMembers.some((m) => m.id === cleanId);
+  if (!alreadyIn) {
+    if (currentMembers.length >= MAX_GROUP_MEMBERS) {
+      return { room: null, error: `Phòng đã đủ tối đa ${MAX_GROUP_MEMBERS} người.` };
+    }
+    currentMembers.push({
+      id: cleanId,
+      name: memberName?.trim() || cleanId,
+      joined_at: Date.now(),
+    });
     await apiFetch(`/study_sessions?room_code=eq.${encodeURIComponent(code)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
-        guest_id: guestId.trim().toUpperCase(),
+        guest_id: existing.guest_id || (existing.host_id !== cleanId ? cleanId : null),
+        members: currentMembers,
         updated_at: new Date().toISOString(),
       }),
     });
   }
-  return fetchStudySession(code);
+  return { room: await fetchStudySession(code) };
 }
 
 export async function updateStudySession(
@@ -421,7 +486,7 @@ export async function updateStudySession(
   });
 }
 
-// ===== ONLINE REAL-TIME 2-PLAYER VOCABULARY DUELS =====
+// ===== ONLINE REAL-TIME GROUP VOCABULARY DUELS (MAX 5 MEMBERS) =====
 export interface DuoMatchRow {
   room_code: string;
   level: CEFRLevel;
@@ -434,6 +499,7 @@ export interface DuoMatchRow {
   guest_score: number;
   host_progress: number;
   guest_progress: number;
+  members?: GroupMember[];
   status: 'waiting' | 'playing' | 'finished';
 }
 
@@ -442,8 +508,11 @@ export async function createDuoMatch(
   hostName: string,
   level: CEFRLevel
 ): Promise<DuoMatchRow> {
+  const cleanId = hostId.trim().toUpperCase();
+  const cleanName = hostName.trim() || cleanId;
   const room_code = generateRoomCode('DUEL');
   const seed = Math.floor(1000 + Math.random() * 8999);
+  const members: GroupMember[] = [{ id: cleanId, name: cleanName, score: 0, progress: 0 }];
   const rows = await apiFetch<DuoMatchRow[]>('/duo_matches', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
@@ -451,8 +520,9 @@ export async function createDuoMatch(
       room_code,
       level,
       seed,
-      host_id: hostId.trim().toUpperCase(),
-      host_name: hostName.trim() || hostId,
+      host_id: cleanId,
+      host_name: cleanName,
+      members,
       status: 'waiting',
     }),
   });
@@ -468,48 +538,69 @@ export async function fetchDuoMatch(roomCode: string): Promise<DuoMatchRow | nul
 
 export async function joinDuoMatch(
   roomCode: string,
-  guestId: string,
-  guestName: string
-): Promise<DuoMatchRow | null> {
+  memberId: string,
+  memberName: string
+): Promise<{ match: DuoMatchRow | null; error?: string }> {
   const code = roomCode.trim().toUpperCase();
+  const cleanId = memberId.trim().toUpperCase();
+  const cleanName = memberName.trim() || cleanId;
   const existing = await fetchDuoMatch(code);
-  if (!existing) return null;
-  if (existing.host_id !== guestId.trim().toUpperCase()) {
+  if (!existing) return { match: null, error: 'Không tìm thấy mã phòng đấu này (vd: DUEL-4821).' };
+
+  const currentMembers: GroupMember[] = Array.isArray(existing.members)
+    ? [...existing.members]
+    : [{ id: existing.host_id, name: existing.host_name, score: existing.host_score, progress: existing.host_progress }];
+
+  const alreadyIn = currentMembers.some((m) => m.id === cleanId);
+  if (!alreadyIn) {
+    if (currentMembers.length >= MAX_GROUP_MEMBERS) {
+      return { match: null, error: `Phòng đấu đã đủ tối đa ${MAX_GROUP_MEMBERS} người.` };
+    }
+    currentMembers.push({ id: cleanId, name: cleanName, score: 0, progress: 0 });
     await apiFetch(`/duo_matches?room_code=eq.${encodeURIComponent(code)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({
-        guest_id: guestId.trim().toUpperCase(),
-        guest_name: guestName.trim() || guestId,
+        guest_id: existing.guest_id || (existing.host_id !== cleanId ? cleanId : null),
+        guest_name: existing.guest_name || (existing.host_id !== cleanId ? cleanName : null),
+        members: currentMembers,
         status: 'playing',
         updated_at: new Date().toISOString(),
       }),
     });
   }
-  return fetchDuoMatch(code);
+  return { match: await fetchDuoMatch(code) };
 }
 
 export async function updateDuoMatchProgress(
   roomCode: string,
+  memberId: string,
+  memberName: string,
   isHost: boolean,
   score: number,
   progress: number,
   finished: boolean
 ): Promise<void> {
-  const body = isHost
-    ? {
-        host_score: score,
-        host_progress: progress,
-        ...(finished ? { status: 'finished' } : {}),
-        updated_at: new Date().toISOString(),
-      }
-    : {
-        guest_score: score,
-        guest_progress: progress,
-        ...(finished ? { status: 'finished' } : {}),
-        updated_at: new Date().toISOString(),
-      };
-  await apiFetch(`/duo_matches?room_code=eq.${encodeURIComponent(roomCode.trim().toUpperCase())}`, {
+  const code = roomCode.trim().toUpperCase();
+  const cleanId = memberId.trim().toUpperCase();
+  const latest = await fetchDuoMatch(code);
+  const currentMembers: GroupMember[] = Array.isArray(latest?.members) ? [...latest.members] : [];
+  const idx = currentMembers.findIndex((m) => m.id === cleanId);
+  if (idx >= 0) {
+    currentMembers[idx] = { ...currentMembers[idx], name: memberName.trim() || cleanId, score, progress };
+  } else if (currentMembers.length < MAX_GROUP_MEMBERS) {
+    currentMembers.push({ id: cleanId, name: memberName.trim() || cleanId, score, progress });
+  }
+
+  const body = {
+    ...(isHost
+      ? { host_score: score, host_progress: progress }
+      : { guest_score: score, guest_progress: progress }),
+    members: currentMembers,
+    ...(finished ? { status: 'finished' } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  await apiFetch(`/duo_matches?room_code=eq.${encodeURIComponent(code)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=minimal' },
     body: JSON.stringify(body),

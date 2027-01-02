@@ -22,6 +22,7 @@ import {
 } from '../services/storage';
 import { syncCustomWords } from '../services/dictionary';
 import { applySM2 } from '../services/sm2';
+import { loadCloudProgress, saveCloudProgress, upsertSocialProfile } from '../services/socialApi';
 
 interface AppContextValue {
   ready: boolean;
@@ -52,6 +53,8 @@ interface AppContextValue {
   removeFriend: (id: string) => void;
   sendFriendMessage: (friendId: string, text: string, sender?: 'me' | 'friend') => void;
   setGeminiApiKey: (key: string) => void;
+  syncToCloud: () => Promise<{ ok: boolean; msg: string }>;
+  restoreFromCloud: () => Promise<{ ok: boolean; msg: string }>;
   resetAllData: () => Promise<void>;
 }
 
@@ -414,6 +417,116 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [updateState]
   );
 
+  const buildProgressSnapshot = useCallback(
+    (s: PersistedState): Record<string, unknown> => ({
+      selectedLevel: s.selectedLevel,
+      accent: s.accent,
+      dailyGoal: s.dailyGoal,
+      themeMode: s.themeMode,
+      streak: s.streak,
+      reviewedToday: s.reviewedToday,
+      lastStudyDate: s.lastStudyDate,
+      activityHistory: s.activityHistory,
+      reviews: s.reviews,
+      bookmarks: s.bookmarks,
+      mistakes: s.mistakes,
+      completedGrammarIds: s.completedGrammarIds,
+      completedReadingIds: s.completedReadingIds,
+      journalEntries: s.journalEntries,
+      customWords: s.customWords.slice(0, 200),
+      customGrammar: s.customGrammar.slice(0, 50),
+    }),
+    []
+  );
+
+  // Auto-save progress to Supabase (debounced) when account ID exists
+  useEffect(() => {
+    if (!ready || !state.hasAccount || !state.userId) return;
+    const timer = setTimeout(() => {
+      void saveCloudProgress(state.userId, buildProgressSnapshot(state)).catch(() => {});
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [
+    ready,
+    state.hasAccount,
+    state.userId,
+    state.selectedLevel,
+    state.reviews,
+    state.bookmarks,
+    state.mistakes,
+    state.completedGrammarIds,
+    state.completedReadingIds,
+    state.journalEntries,
+    state.reviewedToday,
+    state.streak,
+    buildProgressSnapshot,
+    state,
+  ]);
+
+  const syncToCloud = useCallback(async (): Promise<{ ok: boolean; msg: string }> => {
+    if (!state.hasAccount || !state.userId) {
+      return { ok: false, msg: 'Cần tạo mã ID ở mục Bạn bè & ID trước khi đồng bộ.' };
+    }
+    try {
+      await upsertSocialProfile(state.userId, state.displayName, state.selectedLevel);
+      await saveCloudProgress(state.userId, buildProgressSnapshot(state));
+      return { ok: true, msg: 'Đã lưu tiến độ học lên đám mây.' };
+    } catch {
+      return { ok: false, msg: 'Không kết nối được máy chủ. Thử lại khi có mạng.' };
+    }
+  }, [buildProgressSnapshot, state]);
+
+  const restoreFromCloud = useCallback(async (): Promise<{ ok: boolean; msg: string }> => {
+    if (!state.hasAccount || !state.userId) {
+      return { ok: false, msg: 'Cần tạo mã ID ở mục Bạn bè & ID trước.' };
+    }
+    try {
+      const row = await loadCloudProgress(state.userId);
+      if (!row || !row.progress_json) {
+        return { ok: false, msg: 'Chưa có bản sao lưu nào trên đám mây cho ID này.' };
+      }
+      const p = row.progress_json as Partial<PersistedState>;
+      updateState((prev) => {
+        const next: PersistedState = {
+          ...prev,
+          selectedLevel: (p.selectedLevel as CEFRLevel) || prev.selectedLevel,
+          accent: (p.accent as Accent) || prev.accent,
+          dailyGoal: typeof p.dailyGoal === 'number' ? p.dailyGoal : prev.dailyGoal,
+          streak: Math.max(prev.streak, typeof p.streak === 'number' ? p.streak : 0),
+          reviewedToday: typeof p.reviewedToday === 'number' ? p.reviewedToday : prev.reviewedToday,
+          lastStudyDate: p.lastStudyDate || prev.lastStudyDate,
+          activityHistory: { ...prev.activityHistory, ...(p.activityHistory || {}) },
+          reviews: { ...prev.reviews, ...(p.reviews || {}) },
+          bookmarks: Array.from(new Set([...(p.bookmarks || []), ...prev.bookmarks])),
+          mistakes: (p.mistakes && p.mistakes.length > 0 ? p.mistakes : prev.mistakes).slice(0, 60),
+          completedGrammarIds: Array.from(
+            new Set([...(p.completedGrammarIds || []), ...prev.completedGrammarIds])
+          ),
+          completedReadingIds: Array.from(
+            new Set([...(p.completedReadingIds || []), ...prev.completedReadingIds])
+          ),
+          journalEntries:
+            p.journalEntries && p.journalEntries.length > prev.journalEntries.length
+              ? p.journalEntries
+              : prev.journalEntries,
+          customWords:
+            p.customWords && p.customWords.length > prev.customWords.length
+              ? p.customWords
+              : prev.customWords,
+          customGrammar:
+            p.customGrammar && p.customGrammar.length > prev.customGrammar.length
+              ? p.customGrammar
+              : prev.customGrammar,
+        };
+        if (next.customWords.length > 0) syncCustomWords(next.customWords);
+        return next;
+      });
+      return { ok: true, msg: 'Đã khôi phục tiến độ từ đám mây!' };
+    } catch {
+      return { ok: false, msg: 'Lỗi tải dữ liệu. Kiểm tra kết nối mạng.' };
+    }
+  }, [state.hasAccount, state.userId, updateState]);
+
   const resetAllData = useCallback(async () => {
     await clearPersistedState();
     setState(createDefaultState());
@@ -452,6 +565,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeFriend,
       sendFriendMessage,
       setGeminiApiKey,
+      syncToCloud,
+      restoreFromCloud,
       resetAllData,
     }),
     [
@@ -482,6 +597,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeFriend,
       sendFriendMessage,
       setGeminiApiKey,
+      syncToCloud,
+      restoreFromCloud,
       resetAllData,
     ]
   );

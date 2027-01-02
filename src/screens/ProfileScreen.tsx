@@ -21,10 +21,14 @@ export const ProfileScreen: React.FC = () => {
     setDailyGoal,
     clearMistake,
     openWord,
+    syncToCloud,
+    restoreFromCloud,
     resetAllData,
   } = useApp();
   const [showTest, setShowTest] = useState(false);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [syncMsg, setSyncMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const reviewedCount = Object.keys(state.reviews).length;
 
@@ -145,6 +149,60 @@ export const ProfileScreen: React.FC = () => {
             );
           })}
         </View>
+      </PaperCard>
+
+      {/* Cloud Sync Card */}
+      <PaperCard theme={theme} style={{ gap: 10, marginTop: 14 }}>
+        <View style={styles.settingHead}>
+          <Text style={[styles.settingTitle, { color: theme.ink }]}>Đồng bộ quá trình học (Cloud)</Text>
+          <Badge
+            label={state.hasAccount && state.userId ? 'Tự động lưu' : 'Chưa bật ID'}
+            bg={state.hasAccount ? theme.successSoft : theme.surface}
+            color={state.hasAccount ? theme.success : theme.muted}
+          />
+        </View>
+        <Text style={{ fontSize: 12, color: theme.muted, lineHeight: 17 }}>
+          {state.hasAccount && state.userId
+            ? `Lưu tự động theo ID ${state.userId} (từ đã ôn, lỗi sai, streak, bài đã đọc).`
+            : 'Tạo mã ID ở mục Bạn bè & ID để đồng bộ giữa Web và điện thoại.'}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <PrimaryButton
+            theme={theme}
+            label={syncing ? 'Đang lưu…' : 'Lưu lên mây'}
+            icon="upload-cloud"
+            variant="soft"
+            onPress={() => {
+              if (syncing) return;
+              setSyncing(true);
+              void syncToCloud().then((r) => {
+                setSyncMsg({ ok: r.ok, text: r.msg });
+                setSyncing(false);
+              });
+            }}
+            style={{ flex: 1 }}
+          />
+          <PrimaryButton
+            theme={theme}
+            label="Khôi phục"
+            icon="download-cloud"
+            variant="outline"
+            onPress={() => {
+              if (syncing) return;
+              setSyncing(true);
+              void restoreFromCloud().then((r) => {
+                setSyncMsg({ ok: r.ok, text: r.msg });
+                setSyncing(false);
+              });
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
+        {syncMsg ? (
+          <Text style={{ fontSize: 12, color: syncMsg.ok ? theme.success : theme.danger }}>
+            {syncMsg.text}
+          </Text>
+        ) : null}
       </PaperCard>
 
       {/* Level Switcher */}

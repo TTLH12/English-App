@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import { useApp } from '../context/AppContext';
 import { getWordsByLevel } from '../services/dictionary';
 import { SPEAKING_SCENARIOS } from '../data/scenarios';
 import { speakEnglish } from '../services/speech';
+import { MEDIA_PRESETS, parseMediaEmbed } from '../services/mediaEmbed';
 import {
   createDuoMatch,
   createStudySession,
@@ -20,9 +22,11 @@ import {
   fetchStudySession,
   joinDuoMatch,
   joinStudySession,
+  MAX_GROUP_MEMBERS,
   updateDuoMatchProgress,
   updateStudySession,
   type DuoMatchRow,
+  type GroupMember,
   type StudySessionRow,
 } from '../services/socialApi';
 import { FONT_SERIF } from '../theme/theme';
@@ -34,9 +38,9 @@ const LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const BREAK_TOPICS = [
   'Kể về 1 bộ phim hoặc video hay bạn vừa xem gần đây.',
-  'Hôm nay có chuyện gì vui hoặc bất ngờ xảy ra với bạn không?',
-  'Nếu được nghỉ 3 ngày cuối tuần này, bạn muốn đi đâu nhất?',
-  'Đố nhau 3 từ tiếng Anh mới vừa học trong 25 phút vừa rồi!',
+  'Hôm nay có chuyện gì vui xảy ra với bạn không?',
+  'Nếu được nghỉ 3 ngày cuối tuần, bạn muốn đi đâu nhất?',
+  'Đố nhau 3 từ tiếng Anh mới vừa học!',
 ];
 
 interface QuizItem {
@@ -88,15 +92,16 @@ export const DuoScreen: React.FC = () => {
   const [mode, setMode] = useState<DuoMode>('hub');
   const [level, setLevel] = useState<CEFRLevel>(state.selectedLevel);
 
-  // ===== ONLINE SHARED POMODORO =====
+  // ===== ONLINE GROUP POMODORO + CINEMA (MAX 5) =====
   const [pomoRoom, setPomoRoom] = useState<StudySessionRow | null>(null);
   const [pomoCodeInput, setPomoCodeInput] = useState('');
   const [pomoErr, setPomoErr] = useState<string | null>(null);
   const [displaySec, setDisplaySec] = useState(25 * 60);
   const [breakTipIdx, setBreakTipIdx] = useState(0);
   const [mediaUrlInput, setMediaUrlInput] = useState('');
+  const [activeMediaUrl, setActiveMediaUrl] = useState('');
 
-  // ===== ONLINE LIVE 2-PLAYER DUEL =====
+  // ===== ONLINE GROUP DUEL (MAX 5) =====
   const [match, setMatch] = useState<DuoMatchRow | null>(null);
   const [matchCodeInput, setMatchCodeInput] = useState('');
   const [matchErr, setMatchErr] = useState<string | null>(null);
@@ -121,18 +126,26 @@ export const DuoScreen: React.FC = () => {
     [scenarioIdx]
   );
 
-  // Poll synced Pomodoro room every 2.5s
+  const parsedMedia = useMemo(
+    () => parseMediaEmbed(activeMediaUrl),
+    [activeMediaUrl]
+  );
+
+  // Poll synced group Pomodoro room every 2.5s
   useEffect(() => {
     if (mode !== 'pomodoro' || !pomoRoom) return;
     const t = setInterval(() => {
       void fetchStudySession(pomoRoom.room_code).then((row) => {
         if (!row) return;
         setPomoRoom(row);
-        if (row.media_url && !mediaUrlInput) setMediaUrlInput(row.media_url);
+        if (row.media_url && row.media_url !== activeMediaUrl) {
+          setActiveMediaUrl(row.media_url);
+          if (!mediaUrlInput) setMediaUrlInput(row.media_url);
+        }
       });
     }, 2500);
     return () => clearInterval(t);
-  }, [mode, pomoRoom, mediaUrlInput]);
+  }, [mode, pomoRoom, activeMediaUrl, mediaUrlInput]);
 
   // Local 1-second tick derived from synced `ends_at`
   useEffect(() => {
@@ -154,7 +167,7 @@ export const DuoScreen: React.FC = () => {
     return () => clearInterval(id);
   }, [pomoRoom, recordPracticeActivity]);
 
-  // Poll live Duel match every 2.5s
+  // Poll live group Duel match every 2.5s
   useEffect(() => {
     if (mode !== 'challenge' || !match) return;
     const t = setInterval(() => {
@@ -176,15 +189,20 @@ export const DuoScreen: React.FC = () => {
         <PageTitle
           theme={theme}
           kicker="Yêu cầu mã ID"
-          title="Học cùng bạn"
-          subtitle="Tạo nhanh tài khoản bằng tên để nhận mã ID riêng trước khi mở phòng Pomodoro và đấu từ vựng online."
+          title="Học nhóm (tối đa 5 người)"
+          subtitle="Tạo tài khoản bằng tên để nhận ID trước khi mở phòng học & rạp xem/nghe chung."
         />
         <PaperCard theme={theme} style={{ gap: 12, alignItems: 'center', paddingVertical: 26 }}>
-          <View style={[styles.iconBox, { backgroundColor: theme.accentSoft, width: 58, height: 58, borderRadius: 29 }]}>
+          <View
+            style={[
+              styles.iconBox,
+              { backgroundColor: theme.accentSoft, width: 58, height: 58, borderRadius: 29 },
+            ]}
+          >
             <Feather name="lock" size={24} color={theme.accent} />
           </View>
           <Text style={[styles.cardTitle, { color: theme.ink, textAlign: 'center' }]}>
-            Cần có mã ID để học chung
+            Cần có mã ID để học nhóm
           </Text>
           <PrimaryButton
             theme={theme}
@@ -207,33 +225,40 @@ export const DuoScreen: React.FC = () => {
     setMatchErr(null);
   };
 
-  // ===== MODE 1: SYNCED ONLINE POMODORO =====
+  // ===== MODE 1: GROUP POMODORO + EMBEDDED CINEMA & MUSIC (MAX 5) =====
   if (mode === 'pomodoro') {
     const phase = pomoRoom?.phase ?? 'study';
     const total = phase === 'study' ? 25 * 60 : 5 * 60;
     const progress = (total - displaySec) / total;
+    const members: GroupMember[] = pomoRoom
+      ? Array.isArray(pomoRoom.members) && pomoRoom.members.length > 0
+        ? pomoRoom.members
+        : [{ id: pomoRoom.host_id, name: pomoRoom.host_id }]
+      : [];
 
     const handleCreatePomo = async () => {
       setPomoErr(null);
       try {
-        const room = await createStudySession(state.userId);
+        const room = await createStudySession(state.userId, state.displayName);
         setPomoRoom(room);
         setDisplaySec(room.remaining_sec);
+        setActiveMediaUrl(room.media_url || '');
       } catch {
-        setPomoErr('Không tạo được phòng online. Kiểm tra mạng nhé.');
+        setPomoErr('Không tạo được phòng. Kiểm tra mạng nhé.');
       }
     };
 
     const handleJoinPomo = async () => {
       setPomoErr(null);
       try {
-        const room = await joinStudySession(pomoCodeInput, state.userId);
-        if (!room) {
-          setPomoErr('Không tìm thấy mã phòng này (vd: POMO-4821).');
+        const res = await joinStudySession(pomoCodeInput, state.userId, state.displayName);
+        if (!res.room) {
+          setPomoErr(res.error || 'Không tìm thấy mã phòng.');
           return;
         }
-        setPomoRoom(room);
-        setMediaUrlInput(room.media_url || '');
+        setPomoRoom(res.room);
+        setMediaUrlInput(res.room.media_url || '');
+        setActiveMediaUrl(res.room.media_url || '');
       } catch {
         setPomoErr('Lỗi kết nối mạng.');
       }
@@ -246,8 +271,7 @@ export const DuoScreen: React.FC = () => {
           0,
           pomoRoom.ends_at ? Math.round((pomoRoom.ends_at - Date.now()) / 1000) : displaySec
         );
-        const next: StudySessionRow = { ...pomoRoom, is_running: false, remaining_sec: left, ends_at: null };
-        setPomoRoom(next);
+        setPomoRoom({ ...pomoRoom, is_running: false, remaining_sec: left, ends_at: null });
         await updateStudySession(pomoRoom.room_code, {
           is_running: false,
           remaining_sec: left,
@@ -255,8 +279,7 @@ export const DuoScreen: React.FC = () => {
         });
       } else {
         const endsAt = Date.now() + displaySec * 1000;
-        const next: StudySessionRow = { ...pomoRoom, is_running: true, ends_at: endsAt, remaining_sec: displaySec };
-        setPomoRoom(next);
+        setPomoRoom({ ...pomoRoom, is_running: true, ends_at: endsAt, remaining_sec: displaySec });
         await updateStudySession(pomoRoom.room_code, {
           is_running: true,
           ends_at: endsAt,
@@ -278,12 +301,94 @@ export const DuoScreen: React.FC = () => {
       });
     };
 
+    const shareMediaUrl = async (urlToShare: string) => {
+      if (!pomoRoom) return;
+      const clean = urlToShare.trim();
+      setMediaUrlInput(clean);
+      setActiveMediaUrl(clean);
+      await updateStudySession(pomoRoom.room_code, { media_url: clean });
+    };
+
+    const renderEmbeddedPlayer = () => {
+      if (!parsedMedia) return null;
+      if (Platform.OS === 'web') {
+        if (parsedMedia.kind === 'iframe') {
+          const isSpotify = parsedMedia.providerLabel === 'Spotify';
+          return (
+            <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: theme.border }}>
+              {React.createElement('iframe', {
+                src: parsedMedia.embedUrl,
+                title: `VOCA ${parsedMedia.providerLabel}`,
+                style: {
+                  width: '100%',
+                  height: isSpotify ? 152 : 290,
+                  border: 0,
+                  display: 'block',
+                  backgroundColor: '#000',
+                },
+                allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
+                allowFullScreen: true,
+              })}
+            </View>
+          );
+        }
+        if (parsedMedia.kind === 'video') {
+          return (
+            <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: theme.border }}>
+              {React.createElement('video', {
+                src: parsedMedia.embedUrl,
+                controls: true,
+                style: { width: '100%', maxHeight: 300, display: 'block', backgroundColor: '#000' },
+              })}
+            </View>
+          );
+        }
+        if (parsedMedia.kind === 'audio') {
+          return (
+            <View style={{ borderRadius: 14, overflow: 'hidden', padding: 6, backgroundColor: theme.surface }}>
+              {React.createElement('audio', {
+                src: parsedMedia.embedUrl,
+                controls: true,
+                style: { width: '100%' },
+              })}
+            </View>
+          );
+        }
+      }
+      return (
+        <View
+          style={{
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: theme.border,
+            backgroundColor: theme.surface,
+            padding: 12,
+            gap: 6,
+          }}
+        >
+          <Text style={{ fontSize: 12, fontWeight: '700', color: theme.ink }}>
+            {parsedMedia.providerLabel} · {Platform.OS === 'web' ? 'Không nhúng được' : 'Nhúng xem trực tiếp trên Web'}
+          </Text>
+          {parsedMedia.hint ? (
+            <Text style={{ fontSize: 12, color: theme.muted, lineHeight: 17 }}>{parsedMedia.hint}</Text>
+          ) : null}
+          <PrimaryButton
+            theme={theme}
+            label="Mở xem / nghe"
+            icon="external-link"
+            variant="soft"
+            onPress={() => void Linking.openURL(parsedMedia.originalUrl)}
+          />
+        </View>
+      );
+    };
+
     return (
       <ScrollView style={{ flex: 1, backgroundColor: 'transparent' }} contentContainerStyle={styles.scroll}>
         <View style={styles.topRow}>
           <Pressable onPress={backToHub} style={styles.backBtn}>
             <Feather name="arrow-left" size={18} color={theme.ink} />
-            <Text style={[styles.backText, { color: theme.ink }]}>Học cùng bạn</Text>
+            <Text style={[styles.backText, { color: theme.ink }]}>Học nhóm</Text>
           </Pressable>
           {pomoRoom ? <Badge label={pomoRoom.room_code} bg={theme.aquaSoft} color={theme.aqua} /> : null}
         </View>
@@ -291,15 +396,15 @@ export const DuoScreen: React.FC = () => {
         {!pomoRoom ? (
           <View style={{ gap: 14 }}>
             <PaperCard theme={theme} style={{ gap: 10 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Tạo phòng Pomodoro online</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Tạo phòng học & rạp chung</Text>
               <Text style={[styles.cardDesc, { color: theme.muted }]}>
-                Hai máy dùng chung 1 đồng hồ 25p học / 5p nghỉ đồng bộ tới từng giây qua Supabase + chia sẻ link nhạc/YouTube giải lao.
+                Tối đa {MAX_GROUP_MEMBERS} người: chung đồng hồ 25p/5p + xem video/nghe nhạc nhúng ngay trong phòng.
               </Text>
               <PrimaryButton theme={theme} label="Tạo phòng mới" icon="clock" onPress={() => void handleCreatePomo()} />
             </PaperCard>
 
             <PaperCard theme={theme} style={{ gap: 10 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Vào phòng của bạn bè</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Vào phòng bằng mã</Text>
               <TextInput
                 value={pomoCodeInput}
                 onChangeText={setPomoCodeInput}
@@ -314,12 +419,36 @@ export const DuoScreen: React.FC = () => {
           </View>
         ) : (
           <View style={{ gap: 14 }}>
-            <PaperCard theme={theme} style={{ alignItems: 'center', gap: 14, paddingVertical: 22 }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.muted }}>
-                Mã phòng: <Text style={{ color: theme.accent }}>{pomoRoom.room_code}</Text> ·{' '}
-                {pomoRoom.guest_id ? `Đã có 2 người (${pomoRoom.host_id} & ${pomoRoom.guest_id})` : 'Đang chờ người thứ 2 vào…'}
-              </Text>
+            {/* Members strip */}
+            <PaperCard theme={theme} style={{ gap: 8, paddingVertical: 12 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.muted }}>
+                  Thành viên ({members.length}/{MAX_GROUP_MEMBERS})
+                </Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: theme.accent }}>
+                  Mã: {pomoRoom.room_code}
+                </Text>
+              </View>
+              <View style={styles.chipRow}>
+                {members.map((m) => (
+                  <View
+                    key={m.id}
+                    style={[
+                      styles.memberChip,
+                      { backgroundColor: m.id === state.userId ? theme.accentSoft : theme.surface, borderColor: theme.border },
+                    ]}
+                  >
+                    <Feather name="user" size={11} color={m.id === state.userId ? theme.accent : theme.muted} />
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: theme.ink }} numberOfLines={1}>
+                      {m.name}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </PaperCard>
 
+            {/* Timer card */}
+            <PaperCard theme={theme} style={{ alignItems: 'center', gap: 12, paddingVertical: 20 }}>
               <View style={styles.chipRow}>
                 <Pressable
                   onPress={() => void switchPomoPhase('study')}
@@ -329,7 +458,7 @@ export const DuoScreen: React.FC = () => {
                   ]}
                 >
                   <Text style={{ fontSize: 12, fontWeight: '700', color: phase === 'study' ? '#fff' : theme.ink }}>
-                    Học tập (25p)
+                    Học (25p)
                   </Text>
                 </Pressable>
                 <Pressable
@@ -346,13 +475,13 @@ export const DuoScreen: React.FC = () => {
               </View>
 
               <Text style={[styles.timerText, { color: theme.ink }]}>{formatTime(displaySec)}</Text>
-              <ProgressBar theme={theme} value={progress} height={10} />
+              <ProgressBar theme={theme} value={progress} height={8} />
 
-              <Text style={[styles.cardDesc, { color: theme.muted, textAlign: 'center' }]}>
-                {phase === 'study'
-                  ? 'Đồng hồ đồng bộ cả 2 máy. Bấm Bắt đầu là máy kia cũng chạy ngay!'
-                  : `Giờ giải lao! Gợi ý nói chuyện: ${BREAK_TOPICS[breakTipIdx]}`}
-              </Text>
+              {phase === 'break' ? (
+                <Text style={{ fontSize: 12, color: theme.muted, textAlign: 'center' }}>
+                  Gợi ý: {BREAK_TOPICS[breakTipIdx]}
+                </Text>
+              ) : null}
 
               <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
                 <PrimaryButton
@@ -372,12 +501,36 @@ export const DuoScreen: React.FC = () => {
               </View>
             </PaperCard>
 
+            {/* Embedded Cinema & Music Room */}
             <PaperCard theme={theme} style={{ gap: 10 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Chia sẻ nhạc / YouTube giải lao</Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[styles.cardTitle, { color: theme.ink }]}>Rạp xem phim & Nghe nhạc</Text>
+                <Badge
+                  label={parsedMedia ? parsedMedia.providerLabel : 'Nhúng link'}
+                  bg={theme.aquaSoft}
+                  color={theme.aqua}
+                />
+              </View>
+
+              {renderEmbeddedPlayer()}
+
+              <View style={styles.chipRow}>
+                {MEDIA_PRESETS.map((preset) => (
+                  <Pressable
+                    key={preset.label}
+                    onPress={() => void shareMediaUrl(preset.url)}
+                    style={[styles.presetChip, { backgroundColor: theme.surface, borderColor: theme.border }]}
+                  >
+                    <Feather name={preset.icon} size={12} color={theme.accent} />
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: theme.ink }}>{preset.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
               <TextInput
                 value={mediaUrlInput}
                 onChangeText={setMediaUrlInput}
-                placeholder="https://youtube.com/watch?v=..."
+                placeholder="Dán link YouTube, Spotify, SoundCloud, Vimeo, .mp4/.mp3..."
                 placeholderTextColor={theme.subtle}
                 autoCapitalize="none"
                 style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.ink }]}
@@ -385,27 +538,21 @@ export const DuoScreen: React.FC = () => {
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <PrimaryButton
                   theme={theme}
-                  label="Lưu & Gửi link"
-                  icon="share-2"
-                  onPress={() => {
-                    void updateStudySession(pomoRoom.room_code, { media_url: mediaUrlInput.trim() });
-                  }}
-                  style={{ flex: 1 }}
+                  label="Phát chung trong phòng"
+                  icon="play-circle"
+                  onPress={() => void shareMediaUrl(mediaUrlInput)}
+                  style={{ flex: 1.3 }}
                 />
-                <PrimaryButton
-                  theme={theme}
-                  label="Mở xem/nghe"
-                  icon="external-link"
-                  variant="soft"
-                  onPress={() => {
-                    const target =
-                      pomoRoom.media_url ||
-                      mediaUrlInput.trim() ||
-                      'https://www.youtube.com/results?search_query=lofi+study+music';
-                    void Linking.openURL(target);
-                  }}
-                  style={{ flex: 1 }}
-                />
+                {activeMediaUrl ? (
+                  <PrimaryButton
+                    theme={theme}
+                    label="Mở ngoài"
+                    icon="external-link"
+                    variant="outline"
+                    onPress={() => void Linking.openURL(activeMediaUrl)}
+                    style={{ flex: 0.7 }}
+                  />
+                ) : null}
               </View>
             </PaperCard>
           </View>
@@ -414,10 +561,21 @@ export const DuoScreen: React.FC = () => {
     );
   }
 
-  // ===== MODE 2: ONLINE REAL-TIME DUEL =====
+  // ===== MODE 2: GROUP LIVE DUEL (MAX 5) =====
   if (mode === 'challenge') {
     const isHost = match?.host_id === state.userId;
     const currentQ = questions[qIndex];
+    const rankedMembers: GroupMember[] = match
+      ? (Array.isArray(match.members) && match.members.length > 0
+          ? [...match.members]
+          : [
+              { id: match.host_id, name: match.host_name, score: match.host_score, progress: match.host_progress },
+              ...(match.guest_id
+                ? [{ id: match.guest_id, name: match.guest_name || match.guest_id, score: match.guest_score, progress: match.guest_progress }]
+                : []),
+            ]
+        ).sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      : [];
 
     const handleCreateMatch = async () => {
       setMatchErr(null);
@@ -437,17 +595,18 @@ export const DuoScreen: React.FC = () => {
     const handleJoinMatch = async () => {
       setMatchErr(null);
       try {
-        const joined = await joinDuoMatch(matchCodeInput, state.userId, state.displayName);
-        if (!joined) {
-          setMatchErr('Không tìm thấy mã phòng đấu này (vd: DUEL-4821).');
+        const res = await joinDuoMatch(matchCodeInput, state.userId, state.displayName);
+        if (!res.match) {
+          setMatchErr(res.error || 'Không tìm thấy mã phòng đấu này.');
           return;
         }
-        setMatch(joined);
-        setLevel(joined.level);
-        setQuestions(buildSeededQuiz(joined.level, joined.seed, 8));
+        setMatch(res.match);
+        setLevel(res.match.level);
+        setQuestions(buildSeededQuiz(res.match.level, res.match.seed, 8));
         setQIndex(0);
         setPickedIdx(null);
-        setMyScore(joined.host_id === state.userId ? joined.host_score : joined.guest_score);
+        const me = res.match.members?.find((m) => m.id === state.userId);
+        setMyScore(me?.score ?? (res.match.host_id === state.userId ? res.match.host_score : res.match.guest_score));
         setMatchDone(false);
       } catch {
         setMatchErr('Lỗi kết nối mạng.');
@@ -459,7 +618,7 @@ export const DuoScreen: React.FC = () => {
         <View style={styles.topRow}>
           <Pressable onPress={backToHub} style={styles.backBtn}>
             <Feather name="arrow-left" size={18} color={theme.ink} />
-            <Text style={[styles.backText, { color: theme.ink }]}>Học cùng bạn</Text>
+            <Text style={[styles.backText, { color: theme.ink }]}>Học nhóm</Text>
           </Pressable>
           {match ? <Badge label={match.room_code} bg={theme.aquaSoft} color={theme.aqua} /> : null}
         </View>
@@ -467,10 +626,7 @@ export const DuoScreen: React.FC = () => {
         {!match ? (
           <View style={{ gap: 14 }}>
             <PaperCard theme={theme} style={{ gap: 12 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Tạo phòng đấu online</Text>
-              <Text style={[styles.cardDesc, { color: theme.muted }]}>
-                Điểm số và tiến độ câu hỏi của 2 người tự động đồng bộ trực tiếp qua Supabase!
-              </Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Đấu từ vựng nhóm (tối đa {MAX_GROUP_MEMBERS} người)</Text>
               <View style={styles.chipRow}>
                 {LEVELS.map((lv) => (
                   <Pressable
@@ -509,53 +665,52 @@ export const DuoScreen: React.FC = () => {
           </View>
         ) : (
           <View style={{ gap: 12 }}>
-            {/* Live Scoreboard */}
-            <View style={styles.scoreRow}>
-              <PaperCard theme={theme} style={[styles.playerPill, { backgroundColor: theme.accentSoft }]}>
-                <View>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: theme.ink }} numberOfLines={1}>
-                    {match.host_name}
-                  </Text>
-                  <Text style={{ fontSize: 10, color: theme.muted }}>
-                    Câu {match.host_progress}/{questions.length}
-                  </Text>
-                </View>
-                <Text style={{ fontSize: 22, fontWeight: '800', color: theme.accent }}>
-                  {match.host_score}
-                </Text>
-              </PaperCard>
-
-              <PaperCard theme={theme} style={[styles.playerPill, { backgroundColor: theme.aquaSoft }]}>
-                <View>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: theme.ink }} numberOfLines={1}>
-                    {match.guest_name || 'Đang chờ…'}
-                  </Text>
-                  <Text style={{ fontSize: 10, color: theme.muted }}>
-                    {match.guest_id ? `Câu ${match.guest_progress}/${questions.length}` : 'Chưa vào'}
-                  </Text>
-                </View>
-                <Text style={{ fontSize: 22, fontWeight: '800', color: theme.aqua }}>
-                  {match.guest_score}
-                </Text>
-              </PaperCard>
-            </View>
+            {/* Live Leaderboard up to 5 players */}
+            <PaperCard theme={theme} style={{ gap: 8, paddingVertical: 12 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: theme.muted }}>
+                Bảng điểm trực tiếp ({rankedMembers.length}/{MAX_GROUP_MEMBERS}) · Mã: {match.room_code}
+              </Text>
+              <View style={{ gap: 6 }}>
+                {rankedMembers.map((m, idx) => (
+                  <View
+                    key={m.id}
+                    style={[
+                      styles.rankRow,
+                      {
+                        backgroundColor: m.id === state.userId ? theme.accentSoft : theme.surface,
+                        borderColor: idx === 0 ? theme.accent : theme.border,
+                      },
+                    ]}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: idx === 0 ? theme.accent : theme.muted, width: 22 }}>
+                      #{idx + 1}
+                    </Text>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: theme.ink, flex: 1 }} numberOfLines={1}>
+                      {m.name}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: theme.muted }}>
+                      {m.progress ?? 0}/{questions.length}
+                    </Text>
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: theme.accent, width: 28, textAlign: 'right' }}>
+                      {m.score ?? 0}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </PaperCard>
 
             {matchDone ? (
               <PaperCard theme={theme} style={{ gap: 12, alignItems: 'center', paddingVertical: 24 }}>
-                <Badge label={`Phòng ${match.room_code}`} bg={theme.aquaSoft} color={theme.aqua} />
+                <Badge label={`Hoàn thành · ${match.room_code}`} bg={theme.aquaSoft} color={theme.aqua} />
                 <Text style={[styles.winnerText, { color: theme.ink }]}>
-                  {match.host_score === match.guest_score
-                    ? 'Hòa nhau!'
-                    : match.host_score > match.guest_score
-                    ? `${match.host_name} thắng!`
-                    : `${match.guest_name || 'Bạn học'} thắng!`}
+                  {rankedMembers[0] ? `Top 1: ${rankedMembers[0].name} (${rankedMembers[0].score ?? 0} điểm)` : 'Xong!'}
                 </Text>
                 <PrimaryButton theme={theme} label="Tạo trận mới" onPress={() => void handleCreateMatch()} style={{ width: '100%' }} />
               </PaperCard>
             ) : currentQ ? (
               <PaperCard theme={theme} style={{ gap: 12 }}>
                 <Text style={{ fontSize: 12, fontWeight: '700', color: theme.muted }}>
-                  Câu {qIndex + 1}/{questions.length} · Mã phòng: {match.room_code}
+                  Câu {qIndex + 1}/{questions.length}
                 </Text>
                 <ProgressBar theme={theme} value={(qIndex + 1) / questions.length} />
                 <Text style={[styles.quizWord, { color: theme.ink }]}>{currentQ.word.word}</Text>
@@ -575,6 +730,8 @@ export const DuoScreen: React.FC = () => {
                           const nextProg = qIndex + 1;
                           void updateDuoMatchProgress(
                             match.room_code,
+                            state.userId,
+                            state.displayName,
                             isHost,
                             nextScore,
                             nextProg,
@@ -592,7 +749,7 @@ export const DuoScreen: React.FC = () => {
                 {pickedIdx !== null ? (
                   <PrimaryButton
                     theme={theme}
-                    label={qIndex + 1 >= questions.length ? 'Xem bảng điểm' : 'Câu tiếp'}
+                    label={qIndex + 1 >= questions.length ? 'Xem bảng xếp hạng' : 'Câu tiếp'}
                     onPress={() => {
                       setPickedIdx(null);
                       if (qIndex + 1 >= questions.length) setMatchDone(true);
@@ -628,13 +785,13 @@ export const DuoScreen: React.FC = () => {
         <View style={styles.topRow}>
           <Pressable onPress={backToHub} style={styles.backBtn}>
             <Feather name="arrow-left" size={18} color={theme.ink} />
-            <Text style={[styles.backText, { color: theme.ink }]}>Học cùng bạn</Text>
+            <Text style={[styles.backText, { color: theme.ink }]}>Học nhóm</Text>
           </Pressable>
-          <Badge label={`Cùng 1 máy · ${level}`} bg={theme.accentSoft} color={theme.accent} />
+          <Badge label={`1 máy · ${level}`} bg={theme.accentSoft} color={theme.accent} />
         </View>
         {!startedLocal ? (
           <PaperCard theme={theme} style={{ gap: 12 }}>
-            <Text style={[styles.cardTitle, { color: theme.ink }]}>Thi đấu trên cùng 1 máy</Text>
+            <Text style={[styles.cardTitle, { color: theme.ink }]}>Thi đấu trên 1 máy</Text>
             <TextInput value={p1Name} onChangeText={setP1Name} style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.ink }]} />
             <TextInput value={p2Name} onChangeText={setP2Name} style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.ink }]} />
             <PrimaryButton theme={theme} label="Bắt đầu đấu!" icon="zap" onPress={startLocal} />
@@ -686,7 +843,7 @@ export const DuoScreen: React.FC = () => {
         <View style={styles.topRow}>
           <Pressable onPress={backToHub} style={styles.backBtn}>
             <Feather name="arrow-left" size={18} color={theme.ink} />
-            <Text style={[styles.backText, { color: theme.ink }]}>Học cùng bạn</Text>
+            <Text style={[styles.backText, { color: theme.ink }]}>Học nhóm</Text>
           </Pressable>
           <Pressable onPress={() => setShowVi((v) => !v)}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: theme.accent }}>{showVi ? 'Ẩn dịch' : 'Hiện dịch'}</Text>
@@ -727,20 +884,20 @@ export const DuoScreen: React.FC = () => {
     <ScrollView style={{ flex: 1, backgroundColor: 'transparent' }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
       <PageTitle
         theme={theme}
-        kicker={`Online · ID: ${state.userId}`}
-        title="Học cùng bạn"
-        subtitle="Đồng hồ Pomodoro đồng bộ 2 máy, đấu từ vựng trực tiếp và đóng vai hội thoại."
+        kicker={`Tối đa ${MAX_GROUP_MEMBERS} người · ID: ${state.userId}`}
+        title="Học cùng nhóm"
+        subtitle="Pomodoro + rạp xem/nghe nhạc nhúng, đấu từ vựng nhóm & đóng vai A–B."
       />
       <View style={{ gap: 12 }}>
         <Pressable onPress={() => setMode('pomodoro')}>
           <PaperCard theme={theme} style={[styles.modeCard, { backgroundColor: theme.aquaSoft }]}>
             <View style={[styles.iconBox, { backgroundColor: theme.aqua }]}>
-              <Feather name="clock" size={20} color="#fff" />
+              <Feather name="film" size={20} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Pomodoro đồng bộ online (POMO-XXXX)</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Pomodoro & Rạp chung (tối đa 5)</Text>
               <Text style={[styles.cardDesc, { color: theme.muted }]}>
-                2 máy cùng chạy 1 đồng hồ 25p/5p + chia sẻ link nhạc/YouTube giải lao.
+                Đồng hồ 25p/5p + nhúng YouTube/Spotify/SoundCloud ngay trong phòng.
               </Text>
             </View>
             <Feather name="chevron-right" size={20} color={theme.aqua} />
@@ -753,9 +910,9 @@ export const DuoScreen: React.FC = () => {
               <Feather name="zap" size={20} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Đấu từ vựng online (DUEL-XXXX)</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Đấu từ vựng nhóm (tối đa 5)</Text>
               <Text style={[styles.cardDesc, { color: theme.muted }]}>
-                Bảng điểm & tiến độ 2 người nhảy trực tiếp theo thời gian thực.
+                Bảng xếp hạng trực tiếp theo thời gian thực.
               </Text>
             </View>
             <Feather name="chevron-right" size={20} color={theme.accent} />
@@ -768,8 +925,8 @@ export const DuoScreen: React.FC = () => {
               <Feather name="smartphone" size={20} color={theme.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Thi đấu nhanh (2 người / 1 máy)</Text>
-              <Text style={[styles.cardDesc, { color: theme.muted }]}>Chơi luân phiên trên cùng 1 điện thoại hoặc laptop.</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Thi đấu nhanh (1 máy)</Text>
+              <Text style={[styles.cardDesc, { color: theme.muted }]}>Luân phiên trên cùng thiết bị.</Text>
             </View>
             <Feather name="chevron-right" size={20} color={theme.subtle} />
           </PaperCard>
@@ -781,8 +938,8 @@ export const DuoScreen: React.FC = () => {
               <Feather name="users" size={20} color={theme.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>Đóng vai hội thoại A – B</Text>
-              <Text style={[styles.cardDesc, { color: theme.muted }]}>Chia rõ 2 vai kèm loa nghe mẫu để luyện nói cùng nhau.</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>Đóng vai A – B</Text>
+              <Text style={[styles.cardDesc, { color: theme.muted }]}>Kèm dịch & loa phát âm mẫu.</Text>
             </View>
             <Feather name="chevron-right" size={20} color={theme.subtle} />
           </PaperCard>
@@ -799,15 +956,16 @@ const styles = StyleSheet.create({
   backText: { fontSize: 15, fontWeight: '700' },
   modeCard: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 15 },
   iconBox: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '700' },
-  cardDesc: { fontSize: 13, lineHeight: 19, marginTop: 2 },
-  input: { borderWidth: 1.2, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10, fontSize: 14 },
+  cardTitle: { fontSize: 15, fontWeight: '700' },
+  cardDesc: { fontSize: 12.5, lineHeight: 18, marginTop: 2 },
+  input: { borderWidth: 1.2, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10, fontSize: 13.5 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: { borderWidth: 1.2, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
-  timerText: { fontFamily: FONT_SERIF, fontSize: 54, fontWeight: '700', letterSpacing: 1 },
-  scoreRow: { flexDirection: 'row', gap: 10, width: '100%' },
-  playerPill: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 14 },
-  winnerText: { fontFamily: FONT_SERIF, fontSize: 26, fontWeight: '700' },
+  memberChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, maxWidth: 150 },
+  presetChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
+  timerText: { fontFamily: FONT_SERIF, fontSize: 52, fontWeight: '700', letterSpacing: 1 },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 12 },
+  winnerText: { fontFamily: FONT_SERIF, fontSize: 22, fontWeight: '700', textAlign: 'center' },
   quizWord: { fontFamily: FONT_SERIF, fontSize: 28, fontWeight: '700' },
   optBtn: { borderWidth: 1.2, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
 });

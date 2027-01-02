@@ -18,6 +18,7 @@ export const VocabularyScreen: React.FC = () => {
   const { state, theme, reviewWord, addMistake, openWord } = useApp();
   const [mode, setMode] = useState<Mode>('decks');
   const [activeLevel, setActiveLevel] = useState<CEFRLevel>(state.selectedLevel);
+  const [sessionWords, setSessionWords] = useState<typeof CORE_WORDS>([]);
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
@@ -32,25 +33,38 @@ export const VocabularyScreen: React.FC = () => {
     [state.selectedLevel]
   );
 
+  // Snapshot the active deck at session start so updating `state.reviews` never shifts
+  // the current flashcard or quiz question mid-session.
   const deckWords = useMemo(() => {
+    if (sessionWords.length > 0) return sessionWords;
     const words = getWordsByLevel(activeLevel);
     const pool = words.length > 0 ? words : CORE_WORDS.slice(0, 6);
-    // Prioritize curated rich entries first, then due words, capped to 20 per calm session
     const due = pool.filter((w) => isDueForReview(state.reviews[w.id]));
     const source = due.length > 0 ? due : pool;
     return source.slice(0, 20);
-  }, [activeLevel, state.reviews]);
+  }, [sessionWords, activeLevel, state.reviews]);
 
   const currentCard = deckWords[cardIndex % deckWords.length];
 
   const startDeck = (lv: CEFRLevel, nextMode: 'flashcard' | 'quiz') => {
+    const words = getWordsByLevel(lv);
+    const pool = words.length > 0 ? words : CORE_WORDS.slice(0, 6);
+    const due = pool.filter((w) => isDueForReview(state.reviews[w.id]));
+    const source = due.length > 0 ? due : pool;
     setActiveLevel(lv);
+    setSessionWords(source.slice(0, 20));
     setCardIndex(0);
     setFlipped(false);
     setQuizIndex(0);
     setQuizPicked(null);
     setQuizScore(0);
     setMode(nextMode);
+  };
+
+  const exitToDecks = () => {
+    setMode('decks');
+    setSessionWords([]);
+    setQuizPicked(null);
   };
 
   const handleRate = (rating: SRSRating) => {
@@ -90,7 +104,7 @@ export const VocabularyScreen: React.FC = () => {
         contentContainerStyle={styles.scroll}
       >
         <View style={styles.studyHeader}>
-          <Pressable onPress={() => setMode('decks')} style={styles.backBtn}>
+          <Pressable onPress={exitToDecks} style={styles.backBtn}>
             <Feather name="arrow-left" size={18} color={theme.ink} />
             <Text style={[styles.backText, { color: theme.ink }]}>Bộ {activeLevel}</Text>
           </Pressable>
@@ -202,7 +216,7 @@ export const VocabularyScreen: React.FC = () => {
             <PrimaryButton
               theme={theme}
               label="Quay lại danh sách bộ từ"
-              onPress={() => setMode('decks')}
+              onPress={exitToDecks}
               style={{ marginTop: 8, width: '100%' }}
             />
           </PaperCard>
@@ -233,7 +247,7 @@ export const VocabularyScreen: React.FC = () => {
     return (
       <ScrollView style={{ flex: 1, backgroundColor: theme.bg }} contentContainerStyle={styles.scroll}>
         <View style={styles.studyHeader}>
-          <Pressable onPress={() => setMode('decks')} style={styles.backBtn}>
+          <Pressable onPress={exitToDecks} style={styles.backBtn}>
             <Feather name="arrow-left" size={18} color={theme.ink} />
             <Text style={[styles.backText, { color: theme.ink }]}>Trắc nghiệm {activeLevel}</Text>
           </Pressable>

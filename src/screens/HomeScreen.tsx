@@ -1,8 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { CORE_WORDS } from '../data/dictionary';
+import { ENGLISH_TENSES } from '../data/tenses';
+import { ENGLISH_PHRASES } from '../data/phrases';
 import { getAllLevelCounts, getWordsByLevel } from '../services/dictionary';
 import { isDueForReview, isWeakWord } from '../services/sm2';
 import { speakEnglish } from '../services/speech';
@@ -27,13 +29,45 @@ export const HomeScreen: React.FC = () => {
     [state.reviews]
   );
 
-  // Word of the day chosen from user's curated level pool
-  const wordOfDay = useMemo(() => {
-    const pool = CORE_WORDS.filter((w) => w.level === state.selectedLevel);
-    const list = pool.length > 0 ? pool : CORE_WORDS;
-    const dayIndex = new Date().getDate() % list.length;
-    return list[dayIndex];
+  // Auto-rotating mini widget (every 60s): cycles Vocabulary, Phrases, and 12 Tenses
+  const widgetItems = useMemo(() => {
+    const levelPool = CORE_WORDS.filter((w) => w.level === state.selectedLevel);
+    const words = (levelPool.length > 0 ? levelPool : CORE_WORDS).slice(0, 12).map((w) => ({
+      kind: 'vocab' as const,
+      title: w.word,
+      badge: w.level,
+      detail: `${w.meaningVi} · “${w.examples[0]?.en ?? ''}”`,
+      speakText: w.word,
+      wordRef: w,
+    }));
+    const phrases = ENGLISH_PHRASES.slice(0, 10).map((p) => ({
+      kind: 'phrase' as const,
+      title: p.phrase,
+      badge: p.level,
+      detail: `${p.meaningVi} · “${p.exampleEn}”`,
+      speakText: p.phrase,
+      wordRef: undefined,
+    }));
+    const tenses = ENGLISH_TENSES.slice(0, 6).map((t) => ({
+      kind: 'tense' as const,
+      title: t.nameEn,
+      badge: t.group,
+      detail: `${t.formula} · “${t.examples[0]?.en ?? ''}”`,
+      speakText: t.examples[0]?.en ?? t.nameEn,
+      wordRef: undefined,
+    }));
+    return [...words, ...phrases, ...tenses];
   }, [state.selectedLevel]);
+
+  const [widgetIdx, setWidgetIdx] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setWidgetIdx((i) => (i + 1) % Math.max(1, widgetItems.length));
+    }, 60000);
+    return () => clearInterval(id);
+  }, [widgetItems.length]);
+
+  const widgetItem = widgetItems[widgetIdx % Math.max(1, widgetItems.length)];
 
   const progressRatio = state.dailyGoal > 0 ? state.reviewedToday / state.dailyGoal : 0;
 
@@ -164,7 +198,7 @@ export const HomeScreen: React.FC = () => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.featureTitle, { color: theme.ink }]}>
-                Đọc & Nghe ngắn (30 bài A1–C2)
+                Đọc & Nghe ngắn (36 bài A1–C2)
               </Text>
               <Text style={[styles.featureDesc, { color: theme.muted }]}>
                 Chạm vào từng từ trong bài để tra nghĩa ngay, chỉnh tốc độ đọc.
@@ -209,9 +243,9 @@ export const HomeScreen: React.FC = () => {
           <Pressable onPress={() => setRoute('duo')} style={{ flex: 1 }}>
             <PaperCard theme={theme} style={[styles.halfCard, { backgroundColor: theme.aquaSoft }]}>
               <Feather name="users" size={18} color={theme.aqua} />
-              <Text style={[styles.halfTitle, { color: theme.ink }]}>Học cùng bạn</Text>
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>Học nhóm (tối đa 5)</Text>
               <Text style={[styles.halfDesc, { color: theme.muted }]}>
-                Pomodoro, đấu từ & vai A–B
+                Pomodoro, rạp chung & đấu từ
               </Text>
             </PaperCard>
           </Pressable>
@@ -264,32 +298,49 @@ export const HomeScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Word of the Day (Compact) */}
-      <Text style={[styles.sectionKicker, { color: theme.subtle, marginTop: 22 }]}>
-        TỪ GỢI Ý HÔM NAY
-      </Text>
-      <Pressable onPress={() => openWord(wordOfDay)}>
-        <PaperCard theme={theme} style={styles.wodCard}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={[styles.wodWord, { color: theme.ink }]}>{wordOfDay.word}</Text>
-              <Badge label={wordOfDay.level} bg={theme.accentSoft} color={theme.accent} />
+      {/* Rotating Suggestion Widget (every 1 minute) */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginBottom: 10 }}>
+        <Text style={[styles.sectionKicker, { color: theme.subtle, marginBottom: 0 }]}>
+          TỪ & NGỮ PHÁP GỢI Ý · ĐỔI MỖI PHÚT
+        </Text>
+        <Pressable
+          onPress={() => setWidgetIdx((i) => (i + 1) % Math.max(1, widgetItems.length))}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+          hitSlop={8}
+        >
+          <Feather name="refresh-cw" size={11} color={theme.accent} />
+          <Text style={{ fontSize: 11, fontWeight: '700', color: theme.accent }}>Đổi ngay</Text>
+        </Pressable>
+      </View>
+      {widgetItem ? (
+        <Pressable
+          onPress={() => {
+            if (widgetItem.wordRef) openWord(widgetItem.wordRef);
+            else setRoute('grammar');
+          }}
+        >
+          <PaperCard theme={theme} style={styles.wodCard}>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Text style={[styles.wodWord, { color: theme.ink }]}>{widgetItem.title}</Text>
+                <Badge label={widgetItem.badge} bg={theme.accentSoft} color={theme.accent} />
+              </View>
+              <Text style={[styles.wodMeaning, { color: theme.muted }]} numberOfLines={2}>
+                {widgetItem.detail}
+              </Text>
             </View>
-            <Text style={[styles.wodMeaning, { color: theme.muted }]}>
-              {wordOfDay.meaningVi} · “{wordOfDay.examples[0]?.en}”
-            </Text>
-          </View>
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation();
-              speakEnglish(wordOfDay.word, { accent: state.accent });
-            }}
-            style={[styles.smallAudio, { backgroundColor: theme.surface }]}
-          >
-            <Feather name="volume-2" size={16} color={theme.accent} />
-          </Pressable>
-        </PaperCard>
-      </Pressable>
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation();
+                speakEnglish(widgetItem.speakText, { accent: state.accent });
+              }}
+              style={[styles.smallAudio, { backgroundColor: theme.surface }]}
+            >
+              <Feather name="volume-2" size={16} color={theme.accent} />
+            </Pressable>
+          </PaperCard>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 };
