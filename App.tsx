@@ -21,6 +21,7 @@ import { AssistantScreen } from './src/screens/AssistantScreen';
 import { ImportScreen } from './src/screens/ImportScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { initWebAnalytics, trackScreen } from './src/services/analytics';
+import { fetchAppConfig, type AppConfigRow } from './src/services/socialApi';
 
 const NAV_ITEMS: Array<{
   key: TabRoute;
@@ -58,10 +59,27 @@ const AppShell: React.FC = () => {
   const { ready, state, theme, route, setRoute, toggleTheme } = useApp();
   const { width } = useWindowDimensions();
   const isWide = width >= 820;
+  const [remoteConfig, setRemoteConfig] = React.useState<AppConfigRow | null>(null);
 
   React.useEffect(() => {
     initWebAnalytics();
   }, []);
+
+  React.useEffect(() => {
+    if (!ready) return;
+    let mounted = true;
+    const loadCfg = () => {
+      void fetchAppConfig().then((cfg) => {
+        if (mounted && cfg) setRemoteConfig(cfg);
+      });
+    };
+    loadCfg();
+    const timer = setInterval(loadCfg, 30000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [ready]);
 
   React.useEffect(() => {
     if (ready) trackScreen(route);
@@ -129,6 +147,29 @@ const AppShell: React.FC = () => {
         return <HomeScreen />;
     }
   };
+
+  const isBanned =
+    Boolean(state.userId) &&
+    Array.isArray(remoteConfig?.banned_user_ids) &&
+    remoteConfig!.banned_user_ids.map((x) => x.toUpperCase()).includes(state.userId.toUpperCase());
+
+  if (remoteConfig?.maintenance_mode || isBanned) {
+    return (
+      <View style={[{ flex: 1, backgroundColor: theme.bg, justifyContent: 'center', alignItems: 'center', padding: 24 }, bgWebStyle]}>
+        <View style={{ maxWidth: 420, width: '100%', backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1.5, borderRadius: 24, padding: 24, alignItems: 'center', gap: 10 }}>
+          <Feather name={isBanned ? 'slash' : 'tool'} size={30} color={isBanned ? theme.danger : theme.accent} />
+          <Text style={{ fontFamily: FONT_SERIF, fontSize: 22, fontWeight: '700', color: theme.ink, textAlign: 'center' }}>
+            {isBanned ? 'Tài khoản đã bị tạm khóa' : 'VOCA đang bảo trì'}
+          </Text>
+          <Text style={{ fontSize: 13.5, lineHeight: 20, color: theme.muted, textAlign: 'center' }}>
+            {isBanned
+              ? `Mã ID ${state.userId} hiện bị quản trị viên tạm khóa quyền truy cập.`
+              : remoteConfig?.maintenance_message || 'Hệ thống đang bảo trì ngắn, vui lòng quay lại sau.'}
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[{ flex: 1, backgroundColor: theme.bg, overflow: 'hidden' }, bgWebStyle]}>

@@ -346,6 +346,28 @@ export async function updateCallStatus(
   });
 }
 
+// ===== REMOTE APP CONTROL CONFIG (managed by VOCA Admin app) =====
+export interface AppConfigRow {
+  id: number;
+  maintenance_mode: boolean;
+  maintenance_message: string;
+  allow_new_accounts: boolean;
+  allow_calls: boolean;
+  allow_rooms: boolean;
+  announcement_banner: string;
+  banned_user_ids: string[];
+  updated_at?: string;
+}
+
+export async function fetchAppConfig(): Promise<AppConfigRow | null> {
+  try {
+    const rows = await apiFetch<AppConfigRow[]>('/app_config?id=eq.1&limit=1');
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // ===== CLOUD PROGRESS SYNC =====
 export async function saveCloudProgress(
   userId: string,
