@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -61,6 +61,7 @@ const AppShell: React.FC = () => {
   const { width } = useWindowDimensions();
   const isWide = width >= 820;
   const [remoteConfig, setRemoteConfig] = React.useState<AppConfigRow | null>(null);
+  const [dismissedBanner, setDismissedBanner] = React.useState<string>('');
 
   React.useEffect(() => {
     initWebAnalytics();
@@ -71,16 +72,40 @@ const AppShell: React.FC = () => {
     let mounted = true;
     const loadCfg = () => {
       void fetchAppConfig().then((cfg) => {
-        if (mounted && cfg) setRemoteConfig(cfg);
+        if (!mounted || !cfg) return;
+        setRemoteConfig(cfg);
       });
     };
     loadCfg();
-    const timer = setInterval(loadCfg, 30000);
+    // Poll every 2.5s so maintenance mode & announcements apply almost instantly without reload
+    const timer = setInterval(loadCfg, 2500);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') loadCfg();
+    });
+    const onVis = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        loadCfg();
+      }
+    };
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVis);
+    }
     return () => {
       mounted = false;
       clearInterval(timer);
+      appStateSub.remove();
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVis);
+      }
     };
   }, [ready]);
+
+  const activeBanner = (remoteConfig?.announcement_banner || '').trim();
+  const showBanner = Boolean(activeBanner) && activeBanner !== dismissedBanner;
+
+  React.useEffect(() => {
+    if (!activeBanner && dismissedBanner) setDismissedBanner('');
+  }, [activeBanner, dismissedBanner]);
 
   React.useEffect(() => {
     if (ready) trackScreen(route);
@@ -200,6 +225,31 @@ const AppShell: React.FC = () => {
 
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
         <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />
+
+        {showBanner ? (
+          <View
+            style={[
+              styles.announcementBar,
+              {
+                backgroundColor: theme.accentSoft,
+                borderBottomColor: theme.accent,
+              },
+            ]}
+          >
+            <Feather name="bell" size={15} color={theme.accent} />
+            <Text style={[styles.announcementText, { color: theme.ink }]} numberOfLines={3}>
+              <Text style={{ fontWeight: '800', color: theme.accent }}>Thông báo: </Text>
+              {activeBanner}
+            </Text>
+            <Pressable
+              onPress={() => setDismissedBanner(activeBanner)}
+              hitSlop={8}
+              style={{ padding: 4 }}
+            >
+              <Feather name="x" size={16} color={theme.muted} />
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={[styles.root, { flexDirection: isWide ? 'row' : 'column' }]}>
           {/* Desktop / Tablet Sidebar */}
@@ -383,6 +433,20 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  announcementBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1.5,
+  },
+  announcementText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
+  },
   orbOne: {
     position: 'absolute',
     width: 280,
