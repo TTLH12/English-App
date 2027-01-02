@@ -74,7 +74,9 @@ export const ProfileScreen: React.FC = () => {
         theme={theme}
         kicker="Cá nhân & Sổ tay"
         title={state.displayName}
-        subtitle={`Trình độ hiện tại: ${state.selectedLevel} · Lưu trữ ngoại tuyến trên thiết bị`}
+        subtitle={`Trình độ hiện tại: ${state.selectedLevel}${
+          state.hasAccount && state.userId ? ` · ID: ${state.userId}` : ' · Chưa tạo mã ID'
+        }`}
         right={
           <Pressable
             onPress={toggleTheme}

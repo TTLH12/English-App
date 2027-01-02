@@ -192,7 +192,32 @@ export const HomeScreen: React.FC = () => {
           </PaperCard>
         </Pressable>
 
-        {/* 6. AI Helper & Import */}
+        {/* 6. Separate Social (Account ID / Friends / Chat / Call) & Study Together (Duo) */}
+        <View style={styles.splitRow}>
+          <Pressable onPress={() => setRoute('social')} style={{ flex: 1 }}>
+            <PaperCard theme={theme} style={[styles.halfCard, { backgroundColor: theme.accentSoft }]}>
+              <Feather name="user-plus" size={18} color={theme.accent} />
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>Bạn bè & Kết nối</Text>
+              <Text style={[styles.halfDesc, { color: theme.muted }]}>
+                {state.hasAccount && state.userId
+                  ? `ID: ${state.userId} · ${state.friends.length} bạn`
+                  : 'Tạo ID để kết bạn, chat & gọi'}
+              </Text>
+            </PaperCard>
+          </Pressable>
+
+          <Pressable onPress={() => setRoute('duo')} style={{ flex: 1 }}>
+            <PaperCard theme={theme} style={[styles.halfCard, { backgroundColor: theme.aquaSoft }]}>
+              <Feather name="users" size={18} color={theme.aqua} />
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>Học cùng bạn</Text>
+              <Text style={[styles.halfDesc, { color: theme.muted }]}>
+                Pomodoro, đấu từ & vai A–B
+              </Text>
+            </PaperCard>
+          </Pressable>
+        </View>
+
+        {/* 7. AI Helper & Import */}
         <View style={styles.splitRow}>
           <Pressable onPress={() => setRoute('assistant')} style={{ flex: 1 }}>
             <PaperCard theme={theme} style={styles.halfCard}>

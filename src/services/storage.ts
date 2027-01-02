@@ -11,10 +11,21 @@ export function getTodayKey(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function generateUserId(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 4; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `VOCA-${code}`;
+}
+
 export function createDefaultState(): PersistedState {
   return {
     version: 1,
     hasOnboarded: false,
+    hasAccount: false,
+    userId: '',
     displayName: 'Bạn',
     selectedLevel: 'B1',
     accent: 'US',
@@ -33,6 +44,8 @@ export function createDefaultState(): PersistedState {
     customGrammar: [],
     activityHistory: {},
     journalEntries: [],
+    friends: [],
+    friendMessages: [],
     geminiApiKey: '',
   };
 }
@@ -46,6 +59,11 @@ export async function loadPersistedState(): Promise<PersistedState> {
     const merged: PersistedState = {
       ...defaults,
       ...parsed,
+      hasAccount: Boolean(parsed.hasAccount && parsed.userId),
+      userId:
+        typeof parsed.userId === 'string' && parsed.userId.trim()
+          ? parsed.userId.trim().toUpperCase()
+          : '',
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
       recentLookups: Array.isArray(parsed.recentLookups) ? parsed.recentLookups : [],
       reviews: parsed.reviews && typeof parsed.reviews === 'object' ? parsed.reviews : {},
@@ -63,6 +81,8 @@ export async function loadPersistedState(): Promise<PersistedState> {
           ? parsed.activityHistory
           : {},
       journalEntries: Array.isArray(parsed.journalEntries) ? parsed.journalEntries : [],
+      friends: Array.isArray(parsed.friends) ? parsed.friends : [],
+      friendMessages: Array.isArray(parsed.friendMessages) ? parsed.friendMessages : [],
       geminiApiKey: typeof parsed.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
     };
 

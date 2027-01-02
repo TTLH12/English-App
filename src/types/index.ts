@@ -12,6 +12,8 @@ export type TabRoute =
   | 'read'
   | 'grammar'
   | 'practice'
+  | 'social'
+  | 'duo'
   | 'assistant'
   | 'import'
   | 'profile';
@@ -143,9 +145,26 @@ export interface JournalEntry {
   createdAt: number;
 }
 
+export interface FriendEntry {
+  id: string; // e.g. VOCA-8H2Q
+  name: string;
+  level: CEFRLevel;
+  addedAt: number;
+}
+
+export interface FriendMessage {
+  id: string;
+  friendId: string;
+  sender: 'me' | 'friend';
+  text: string;
+  createdAt: number;
+}
+
 export interface PersistedState {
   version: number;
   hasOnboarded: boolean;
+  hasAccount: boolean; // explicit account creation by name to unlock Social & Duo
+  userId: string; // unique local ID e.g. VOCA-4K9M
   displayName: string;
   selectedLevel: CEFRLevel;
   accent: Accent;
@@ -164,5 +183,7 @@ export interface PersistedState {
   customGrammar: GrammarLesson[];
   activityHistory: Record<string, number>;
   journalEntries: JournalEntry[];
+  friends: FriendEntry[];
+  friendMessages: FriendMessage[];
   geminiApiKey?: string;
 }

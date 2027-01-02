@@ -3,6 +3,7 @@ import { getTheme, type ThemeMode, type ThemePalette } from '../theme/theme';
 import type {
   Accent,
   CEFRLevel,
+  FriendEntry,
   GrammarLesson,
   JournalEntry,
   MistakeEntry,
@@ -14,6 +15,7 @@ import type {
 import {
   clearPersistedState,
   createDefaultState,
+  generateUserId,
   getTodayKey,
   loadPersistedState,
   savePersistedState,
@@ -45,6 +47,10 @@ interface AppContextValue {
   addCustomContent: (words: WordEntry[], grammar: GrammarLesson[]) => void;
   addJournalEntry: (entry: Omit<JournalEntry, 'id' | 'dateKey' | 'createdAt'>) => void;
   recordPracticeActivity: () => void;
+  createAccount: (name: string) => string;
+  addFriend: (id: string, name: string, level: CEFRLevel) => { ok: boolean; error?: string };
+  removeFriend: (id: string) => void;
+  sendFriendMessage: (friendId: string, text: string, sender?: 'me' | 'friend') => void;
   setGeminiApiKey: (key: string) => void;
   resetAllData: () => Promise<void>;
 }
@@ -313,6 +319,94 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, [updateState]);
 
+  const createAccount = useCallback(
+    (name: string): string => {
+      const cleanName = name.trim() || state.displayName || 'Bạn';
+      const newId = state.userId || generateUserId();
+      updateState((prev) => ({
+        ...prev,
+        hasAccount: true,
+        userId: prev.userId || newId,
+        displayName: cleanName,
+      }));
+      return newId;
+    },
+    [state.displayName, state.userId, updateState]
+  );
+
+  const addFriend = useCallback(
+    (rawId: string, rawName: string, level: CEFRLevel): { ok: boolean; error?: string } => {
+      const cleanId = rawId.trim().toUpperCase();
+      const cleanName = rawName.trim();
+      if (!/^VOCA-[A-Z0-9]{4}$/.test(cleanId)) {
+        return { ok: false, error: 'Mã ID phải có dạng VOCA-XXXX (vd: VOCA-8H2Q).' };
+      }
+      if (!cleanName) {
+        return { ok: false, error: 'Vui lòng nhập tên bạn học để dễ nhận diện.' };
+      }
+      if (cleanId === state.userId) {
+        return { ok: false, error: 'Bạn không thể tự kết bạn với mã ID của chính mình.' };
+      }
+      if (state.friends.some((f) => f.id === cleanId)) {
+        return { ok: false, error: 'Người này đã có trong danh sách bạn bè.' };
+      }
+      const friend: FriendEntry = {
+        id: cleanId,
+        name: cleanName,
+        level,
+        addedAt: Date.now(),
+      };
+      updateState((prev) => ({
+        ...prev,
+        friends: [friend, ...prev.friends],
+        friendMessages: [
+          {
+            id: `fm-hi-${Date.now()}`,
+            friendId: cleanId,
+            sender: 'friend',
+            text: `Hi ${prev.displayName}! Let's practice English together.`,
+            createdAt: Date.now(),
+          },
+          ...prev.friendMessages,
+        ],
+      }));
+      return { ok: true };
+    },
+    [state.friends, state.userId, updateState]
+  );
+
+  const removeFriend = useCallback(
+    (id: string) => {
+      updateState((prev) => ({
+        ...prev,
+        friends: prev.friends.filter((f) => f.id !== id),
+        friendMessages: prev.friendMessages.filter((m) => m.friendId !== id),
+      }));
+    },
+    [updateState]
+  );
+
+  const sendFriendMessage = useCallback(
+    (friendId: string, text: string, sender: 'me' | 'friend' = 'me') => {
+      const clean = text.trim();
+      if (!clean) return;
+      updateState((prev) => ({
+        ...prev,
+        friendMessages: [
+          ...prev.friendMessages,
+          {
+            id: `fm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            friendId,
+            sender,
+            text: clean,
+            createdAt: Date.now(),
+          },
+        ].slice(-120),
+      }));
+    },
+    [updateState]
+  );
+
   const setGeminiApiKey = useCallback(
     (key: string) => {
       updateState((prev) => ({ ...prev, geminiApiKey: key.trim() }));
@@ -353,6 +447,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addCustomContent,
       addJournalEntry,
       recordPracticeActivity,
+      createAccount,
+      addFriend,
+      removeFriend,
+      sendFriendMessage,
       setGeminiApiKey,
       resetAllData,
     }),
@@ -379,6 +477,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addCustomContent,
       addJournalEntry,
       recordPracticeActivity,
+      createAccount,
+      addFriend,
+      removeFriend,
+      sendFriendMessage,
       setGeminiApiKey,
       resetAllData,
     ]

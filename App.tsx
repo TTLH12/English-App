@@ -15,6 +15,8 @@ import { ReadScreen } from './src/screens/ReadScreen';
 import { SpeakScreen } from './src/screens/SpeakScreen';
 import { GrammarScreen } from './src/screens/GrammarScreen';
 import { PracticeScreen } from './src/screens/PracticeScreen';
+import { SocialScreen } from './src/screens/SocialScreen';
+import { DuoScreen } from './src/screens/DuoScreen';
 import { AssistantScreen } from './src/screens/AssistantScreen';
 import { ImportScreen } from './src/screens/ImportScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -30,6 +32,8 @@ const NAV_ITEMS: Array<{
   { key: 'read', label: 'Đọc', icon: 'book-open' },
   { key: 'speak', label: 'Giao tiếp', icon: 'message-circle' },
   { key: 'practice', label: 'Luyện tập', icon: 'headphones' },
+  { key: 'social', label: 'Bạn bè & ID', icon: 'user-plus' },
+  { key: 'duo', label: 'Học cùng bạn', icon: 'users' },
   { key: 'assistant', label: 'Trợ lý AI', icon: 'help-circle' },
   { key: 'import', label: 'Nhập dữ liệu', icon: 'upload' },
   { key: 'grammar', label: 'Ngữ pháp', icon: 'edit-3' },
@@ -102,6 +106,10 @@ const AppShell: React.FC = () => {
         return <GrammarScreen />;
       case 'practice':
         return <PracticeScreen />;
+      case 'social':
+        return <SocialScreen />;
+      case 'duo':
+        return <DuoScreen />;
       case 'assistant':
         return <AssistantScreen />;
       case 'import':
