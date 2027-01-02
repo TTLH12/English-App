@@ -252,7 +252,7 @@ export const SpeakScreen: React.FC = () => {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <View style={styles.headerWrap}>
         <PageTitle
           theme={theme}

@@ -63,7 +63,7 @@ export const ReadScreen: React.FC = () => {
   if (selected) {
     return (
       <ScrollView
-        style={{ flex: 1, backgroundColor: theme.bg }}
+        style={{ flex: 1, backgroundColor: 'transparent' }}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
@@ -216,13 +216,13 @@ export const ReadScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.bg }}
+      style={{ flex: 1, backgroundColor: 'transparent' }}
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
     >
       <PageTitle
         theme={theme}
-        kicker="Đọc & Nghe theo ngữ cảnh"
+        kicker={`${READING_LESSONS.length} bài đọc A1–C2`}
         title="Truyện ngắn & Hội thoại"
         subtitle="Chạm vào bất kỳ từ nào trong bài để tra nghĩa và lưu vào sổ ôn tập."
       />

@@ -92,7 +92,7 @@ export const ImportScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.bg }}
+      style={{ flex: 1, backgroundColor: 'transparent' }}
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
     >

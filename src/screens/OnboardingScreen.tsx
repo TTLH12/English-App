@@ -35,13 +35,13 @@ export const OnboardingScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.bg }}
+      style={{ flex: 1, backgroundColor: 'transparent' }}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.inner}>
         <View style={styles.topRow}>
-          <Text style={[styles.brand, { color: theme.ink }]}>Lexi.</Text>
+          <Text style={[styles.brand, { color: theme.ink }]}>VOCA</Text>
           <Pressable
             onPress={toggleTheme}
             style={[styles.themeBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}

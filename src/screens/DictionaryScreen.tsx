@@ -88,7 +88,7 @@ export const DictionaryScreen: React.FC = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <FlatList
         data={displayedResults}
         keyExtractor={(item) => item.id}
@@ -109,7 +109,7 @@ export const DictionaryScreen: React.FC = () => {
             <PageTitle
               theme={theme}
               kicker="Tra cứu ngoại tuyến"
-              title="Từ điển Lexi."
+              title="Từ điển VOCA"
               subtitle="Gõ từ gốc, nghĩa tiếng Việt, hoặc dạng biến thể (went, studies, running…)."
             />
 

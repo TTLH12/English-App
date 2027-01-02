@@ -23,10 +23,10 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
-      "name": "Lexi. — Học tiếng Anh tự nhiên",
-      "shortName": "Lexi.",
-      "themeColor": "#F7F3EC",
-      "backgroundColor": "#F7F3EC"
+      "name": "VOCA — Học tiếng Anh tự nhiên",
+      "shortName": "VOCA",
+      "themeColor": "#E8ECF7",
+      "backgroundColor": "#E8ECF7"
     }
   }
 }

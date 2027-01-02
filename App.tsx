@@ -1,17 +1,10 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { AppProvider, useApp } from './src/context/AppContext';
-import { FONT_SERIF } from './src/theme/theme';
+import { FONT_SERIF, GLASS_BLUR_WEB } from './src/theme/theme';
 import type { TabRoute } from './src/types';
 import { WordSheet } from './src/components/WordSheet';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -105,23 +98,44 @@ const AppShell: React.FC = () => {
     }
   };
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={['top', 'bottom']}>
-      <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />
+  const bgWebStyle =
+    Platform.OS === 'web'
+      ? ({ backgroundImage: theme.bgGradientWeb } as object)
+      : null;
 
-      <View style={[styles.root, { flexDirection: isWide ? 'row' : 'column' }]}>
-        {/* Desktop / Tablet Sidebar */}
-        {isWide ? (
-          <View
-            style={[
-              styles.sidebar,
-              { backgroundColor: theme.tabBg, borderRightColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.brand, { color: theme.ink }]}>Lexi.</Text>
-            <Text style={[styles.brandSub, { color: theme.subtle }]}>
-              {state.selectedLevel} · {state.accent === 'UK' ? 'Anh–Anh' : 'Anh–Mỹ'}
-            </Text>
+  return (
+    <View style={[{ flex: 1, backgroundColor: theme.bg }, bgWebStyle]}>
+      {/* Soft luminous iridescent glass orbs (lightweight, zero extra packages) */}
+      <View
+        pointerEvents="none"
+        style={[styles.orbOne, { backgroundColor: theme.orbOne }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.orbTwo, { backgroundColor: theme.orbTwo }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.orbThree, { backgroundColor: theme.orbThree }]}
+      />
+
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
+        <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />
+
+        <View style={[styles.root, { flexDirection: isWide ? 'row' : 'column' }]}>
+          {/* Desktop / Tablet Sidebar */}
+          {isWide ? (
+            <View
+              style={[
+                styles.sidebar,
+                { backgroundColor: theme.tabBg, borderRightColor: theme.border },
+                GLASS_BLUR_WEB,
+              ]}
+            >
+              <Text style={[styles.brand, { color: theme.ink }]}>VOCA</Text>
+              <Text style={[styles.brandSub, { color: theme.subtle }]}>
+                {state.selectedLevel} · {state.accent === 'UK' ? 'Anh–Anh' : 'Anh–Mỹ'}
+              </Text>
 
             <View style={{ gap: 4, marginTop: 20 }}>
               {NAV_ITEMS.map((item) => {
@@ -178,10 +192,11 @@ const AppShell: React.FC = () => {
             style={[
               styles.mobileTopBar,
               { backgroundColor: theme.tabBg, borderBottomColor: theme.border },
+              GLASS_BLUR_WEB,
             ]}
           >
             <Pressable onPress={() => setRoute('home')}>
-              <Text style={[styles.mobileBrand, { color: theme.ink }]}>Lexi.</Text>
+              <Text style={[styles.mobileBrand, { color: theme.ink }]}>VOCA</Text>
             </Pressable>
             <View style={styles.mobileTopActions}>
               <Pressable
@@ -241,6 +256,7 @@ const AppShell: React.FC = () => {
             style={[
               styles.bottomBar,
               { backgroundColor: theme.tabBg, borderTopColor: theme.border },
+              GLASS_BLUR_WEB,
             ]}
           >
             {MOBILE_TABS.map((item) => {
@@ -269,10 +285,11 @@ const AppShell: React.FC = () => {
             })}
           </View>
         ) : null}
-      </View>
+        </View>
 
-      <WordSheet />
-    </SafeAreaView>
+        <WordSheet />
+      </SafeAreaView>
+    </View>
   );
 };
 
@@ -287,6 +304,30 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  orbOne: {
+    position: 'absolute',
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    top: -60,
+    left: -70,
+  },
+  orbTwo: {
+    position: 'absolute',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    top: 120,
+    right: -90,
+  },
+  orbThree: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    bottom: -80,
+    left: 40,
+  },
   loader: {
     flex: 1,
     alignItems: 'center',

@@ -39,7 +39,7 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: theme.bg }}
+      style={{ flex: 1, backgroundColor: 'transparent' }}
       contentContainerStyle={styles.scroll}
       showsVerticalScrollIndicator={false}
     >
@@ -159,12 +159,12 @@ export const HomeScreen: React.FC = () => {
         {/* 4. Reading & Listening */}
         <Pressable onPress={() => setRoute('read')}>
           <PaperCard theme={theme} style={styles.featureCard}>
-            <View style={[styles.iconBox, { backgroundColor: theme.surface }]}>
-              <Feather name="book-open" size={20} color={theme.accent} />
+            <View style={[styles.iconBox, { backgroundColor: theme.aquaSoft }]}>
+              <Feather name="book-open" size={20} color={theme.aqua} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.featureTitle, { color: theme.ink }]}>
-                Đọc & Nghe ngắn
+                Đọc & Nghe ngắn (14 bài A1–C2)
               </Text>
               <Text style={[styles.featureDesc, { color: theme.muted }]}>
                 Chạm vào từng từ trong bài để tra nghĩa ngay, chỉnh tốc độ đọc.
@@ -224,9 +224,9 @@ export const HomeScreen: React.FC = () => {
             style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
           >
             <Feather name="edit-3" size={18} color={theme.accent} />
-            <Text style={[styles.halfTitle, { color: theme.ink }]}>Ngữ pháp & Vietlish</Text>
+            <Text style={[styles.halfTitle, { color: theme.ink }]}>12 Thì & Cụm từ</Text>
             <Text style={[styles.halfDesc, { color: theme.muted }]}>
-              Sửa lỗi diễn đạt hay gặp
+              Đủ thì, cụm danh từ & Vietlish
             </Text>
           </Pressable>
 

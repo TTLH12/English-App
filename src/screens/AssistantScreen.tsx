@@ -226,7 +226,7 @@ export const AssistantScreen: React.FC = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <View style={styles.header}>
         <PageTitle
           theme={theme}

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -8,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT_SERIF, type ThemePalette } from '../theme/theme';
+import { FONT_SERIF, GLASS_BLUR_WEB, type ThemePalette } from '../theme/theme';
 
 export const PaperCard: React.FC<{
   theme: ThemePalette;
@@ -21,7 +22,9 @@ export const PaperCard: React.FC<{
       {
         backgroundColor: theme.card,
         borderColor: theme.border,
+        shadowColor: theme.shadowColor,
       },
+      GLASS_BLUR_WEB,
       style,
     ]}
   >
@@ -74,22 +77,34 @@ export const PrimaryButton: React.FC<{
     variant === 'solid'
       ? theme.accent
       : variant === 'soft'
-      ? theme.accentSoft
-      : 'transparent';
+      ? theme.aquaSoft
+      : theme.surface;
   const color =
     variant === 'solid'
       ? theme.accentInk
       : variant === 'soft'
-      ? theme.accent
+      ? theme.aqua
       : theme.ink;
-  const borderColor = variant === 'outline' ? theme.border : 'transparent';
+  const borderColor =
+    variant === 'solid'
+      ? 'rgba(255,255,255,0.48)'
+      : variant === 'soft'
+      ? 'rgba(56,212,200,0.45)'
+      : theme.border;
 
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor, opacity: pressed ? 0.85 : 1 },
+        {
+          backgroundColor: bg,
+          borderColor,
+          shadowColor: variant === 'solid' ? theme.accent : theme.shadowColor,
+          opacity: pressed ? 0.86 : 1,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+        },
+        variant !== 'solid' ? GLASS_BLUR_WEB : null,
         style,
       ]}
     >
@@ -103,10 +118,15 @@ export const ProgressBar: React.FC<{
   theme: ThemePalette;
   value: number; // 0..1
   height?: number;
-}> = ({ theme, value, height = 7 }) => {
+}> = ({ theme, value, height = 8 }) => {
   const clamped = Math.max(0, Math.min(1, value));
   return (
-    <View style={[styles.progressTrack, { backgroundColor: theme.surface, height }]}>
+    <View
+      style={[
+        styles.progressTrack,
+        { backgroundColor: theme.surface, borderColor: theme.border, height },
+      ]}
+    >
       <View
         style={[
           styles.progressFill,
@@ -140,9 +160,22 @@ export const PageTitle: React.FC<{
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
-    borderRadius: 16,
+    borderWidth: 1.2,
+    borderRadius: 20,
     padding: 16,
+    ...Platform.select({
+      ios: {
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.16,
+        shadowRadius: 16,
+      },
+      android: {
+        elevation: 2,
+      },
+      web: {
+        boxShadow: '0 8px 28px rgba(88, 76, 152, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.72)',
+      },
+    }),
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -153,7 +186,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
   sectionSubtitle: {
@@ -162,17 +195,17 @@ const styles = StyleSheet.create({
   },
   sectionAction: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   badge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 99,
     alignSelf: 'flex-start',
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: 0.2,
   },
   button: {
@@ -182,15 +215,29 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 99,
+    borderWidth: 1.2,
+    ...Platform.select({
+      ios: {
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.22,
+        shadowRadius: 12,
+      },
+      android: {
+        elevation: 2,
+      },
+      web: {
+        boxShadow: '0 6px 18px rgba(108, 84, 240, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45)',
+      },
+    }),
   },
   buttonText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   progressTrack: {
     borderRadius: 999,
+    borderWidth: 1,
     overflow: 'hidden',
     width: '100%',
   },
@@ -208,13 +255,14 @@ const styles = StyleSheet.create({
   kicker: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.1,
+    letterSpacing: 1.0,
     marginBottom: 4,
   },
   pageTitle: {
     fontFamily: FONT_SERIF,
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 27,
+    fontWeight: '700',
+    lineHeight: 33,
     letterSpacing: -0.4,
   },
   pageSubtitle: {
