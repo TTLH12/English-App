@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,10 +10,10 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
-import { FONT_SERIF, LEVEL_LABELS } from '../theme/theme';
+import { FONT_SERIF, GLASS_BLUR_WEB, LEVEL_LABELS } from '../theme/theme';
 import { getAllLevelCounts } from '../services/dictionary';
 import type { CEFRLevel } from '../types';
-import { Badge, PrimaryButton } from '../components/UI';
+import { Badge, PaperCard, PrimaryButton } from '../components/UI';
 import { PlacementModal } from '../components/PlacementModal';
 
 const LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -44,14 +45,27 @@ export const OnboardingScreen: React.FC = () => {
           <Text style={[styles.brand, { color: theme.ink }]}>VOCA</Text>
           <Pressable
             onPress={toggleTheme}
-            style={[styles.themeBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+            style={[
+              styles.themeBtn,
+              {
+                backgroundColor: theme.cardHighlight,
+                borderTopColor: theme.cardRimTop,
+                borderLeftColor: theme.cardRimTop,
+                borderRightColor: theme.cardRimBottom,
+                borderBottomColor: theme.cardRimBottom,
+              },
+              Platform.OS === 'web'
+                ? ({ boxShadow: theme.glassBoxShadowWeb } as object)
+                : null,
+              GLASS_BLUR_WEB,
+            ]}
           >
             <Feather
               name={theme.mode === 'paper' ? 'moon' : 'sun'}
               size={14}
               color={theme.muted}
             />
-            <Text style={[styles.themeBtnText, { color: theme.muted }]}>
+            <Text style={[styles.themeBtnText, { color: theme.ink }]}>
               {theme.mode === 'paper' ? 'Ban đêm' : 'Giấy ấm'}
             </Text>
           </Pressable>
@@ -61,7 +75,7 @@ export const OnboardingScreen: React.FC = () => {
           Học tiếng Anh chậm rãi,{'\n'}tự nhiên như đọc một cuốn sổ tay.
         </Text>
         <Text style={[styles.lead, { color: theme.muted }]}>
-          Chọn cấp độ hiện tại để Lexi. lọc đúng bộ từ, bài đọc và tình huống giao tiếp phù hợp.
+          Chọn cấp độ hiện tại để VOCA lọc đúng bộ từ, bài đọc và tình huống giao tiếp phù hợp.
         </Text>
 
         <View style={styles.nameBox}>
@@ -73,7 +87,18 @@ export const OnboardingScreen: React.FC = () => {
             placeholderTextColor={theme.subtle}
             style={[
               styles.input,
-              { backgroundColor: theme.card, borderColor: theme.border, color: theme.ink },
+              {
+                backgroundColor: theme.card,
+                borderTopColor: theme.cardRimTop,
+                borderLeftColor: theme.cardRimTop,
+                borderRightColor: theme.cardRimBottom,
+                borderBottomColor: theme.cardRimBottom,
+                color: theme.ink,
+              },
+              Platform.OS === 'web'
+                ? ({ boxShadow: theme.glassBoxShadowWeb } as object)
+                : null,
+              GLASS_BLUR_WEB,
             ]}
           />
         </View>
@@ -95,29 +120,37 @@ export const OnboardingScreen: React.FC = () => {
               <Pressable
                 key={lv}
                 onPress={() => setSelected(lv)}
-                style={[
-                  styles.levelCard,
-                  {
-                    backgroundColor: active ? theme.accentSoft : theme.card,
-                    borderColor: active ? theme.accent : theme.border,
-                  },
-                ]}
+                style={{ flexGrow: 1, flexBasis: '31%', minWidth: 165 }}
               >
-                <View style={styles.cardTop}>
-                  <Badge
-                    label={lv}
-                    bg={active ? theme.accent : theme.surface}
-                    color={active ? theme.accentInk : theme.ink}
-                  />
-                  <Text style={[styles.countHint, { color: theme.subtle }]}>
-                    {counts[lv].toLocaleString('vi-VN')} từ
+                <PaperCard
+                  theme={theme}
+                  style={[
+                    styles.levelCard,
+                    {
+                      backgroundColor: active ? theme.accentSoft : theme.card,
+                      borderTopColor: active ? theme.cardRimTop : theme.cardRimTop,
+                      borderLeftColor: active ? theme.cardRimTop : theme.cardRimTop,
+                      borderRightColor: active ? theme.accent : theme.cardRimBottom,
+                      borderBottomColor: active ? theme.accent : theme.cardRimBottom,
+                    },
+                  ]}
+                >
+                  <View style={styles.cardTop}>
+                    <Badge
+                      label={lv}
+                      bg={active ? theme.accent : theme.surfaceStrong}
+                      color={active ? theme.accentInk : theme.ink}
+                    />
+                    <Text style={[styles.countHint, { color: theme.subtle }]}>
+                      {counts[lv].toLocaleString('vi-VN')} từ
+                    </Text>
+                  </View>
+                  <Text style={[styles.levelTitle, { color: theme.ink }]}>{meta.title}</Text>
+                  <Text style={[styles.levelDesc, { color: theme.muted }]}>{meta.subtitle}</Text>
+                  <Text style={[styles.examples, { color: theme.subtle }]}>
+                    {LEVEL_EXAMPLES[lv]}
                   </Text>
-                </View>
-                <Text style={[styles.levelTitle, { color: theme.ink }]}>{meta.title}</Text>
-                <Text style={[styles.levelDesc, { color: theme.muted }]}>{meta.subtitle}</Text>
-                <Text style={[styles.examples, { color: theme.subtle }]}>
-                  {LEVEL_EXAMPLES[lv]}
-                </Text>
+                </PaperCard>
               </Pressable>
             );
           })}
@@ -154,45 +187,47 @@ const styles = StyleSheet.create({
   },
   inner: {
     width: '100%',
-    maxWidth: 680,
-    gap: 14,
+    maxWidth: 780,
+    gap: 12,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   brand: {
     fontFamily: FONT_SERIF,
     fontSize: 28,
+    fontWeight: '700',
     letterSpacing: -0.6,
   },
   themeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: 99,
-    borderWidth: 1,
+    borderWidth: 1.3,
   },
   themeBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   heading: {
     fontFamily: FONT_SERIF,
-    fontSize: 29,
-    lineHeight: 37,
+    fontSize: 28,
+    fontWeight: '700',
+    lineHeight: 35,
     letterSpacing: -0.4,
   },
   lead: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   nameBox: {
-    marginTop: 6,
+    marginTop: 2,
     gap: 6,
   },
   label: {
@@ -201,8 +236,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
   },
   input: {
-    borderWidth: 1,
-    borderRadius: 12,
+    borderWidth: 1.4,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 15,
@@ -217,21 +252,17 @@ const styles = StyleSheet.create({
   },
   testLink: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
   },
   levelCard: {
-    flexGrow: 1,
-    flexBasis: '47%',
-    minWidth: 155,
-    borderWidth: 1,
-    borderRadius: 16,
     padding: 14,
     gap: 6,
+    height: '100%',
   },
   cardTop: {
     flexDirection: 'row',
