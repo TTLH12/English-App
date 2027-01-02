@@ -70,8 +70,13 @@ export const SocialScreen: React.FC = () => {
   const [callStatusNote, setCallStatusNote] = useState<string | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const openCallRoom = useCallback((roomName: string) => {
-    void Linking.openURL(`https://meet.jit.si/${roomName}`);
+  const openCallRoom = useCallback((roomName: string, provider: 'vdo' | 'ffmuc' = 'vdo') => {
+    const safeRoom = roomName.replace(/[^a-zA-Z0-9_-]/g, '');
+    const url =
+      provider === 'vdo'
+        ? `https://vdo.ninja/?room=${safeRoom}&audioonly&cleanoutput`
+        : `https://meet.ffmuc.net/${safeRoom}`;
+    void Linking.openURL(url);
   }, []);
 
   const startLiveCall = useCallback(
@@ -441,14 +446,24 @@ export const SocialScreen: React.FC = () => {
                 {callStatusNote ?? 'Đang kết nối...'}
               </Text>
               {outgoingCall ? (
-                <PrimaryButton
-                  theme={theme}
-                  label="Mở phòng thoại ngay"
-                  icon="mic"
-                  variant="soft"
-                  onPress={() => openCallRoom(outgoingCall.room_name)}
-                  style={{ width: '100%' }}
-                />
+                <>
+                  <PrimaryButton
+                    theme={theme}
+                    label="Mở phòng thoại ngay"
+                    icon="mic"
+                    variant="soft"
+                    onPress={() => openCallRoom(outgoingCall.room_name, 'vdo')}
+                    style={{ width: '100%' }}
+                  />
+                  <PrimaryButton
+                    theme={theme}
+                    label="Phòng dự phòng (Video/Audio)"
+                    icon="video"
+                    variant="outline"
+                    onPress={() => openCallRoom(outgoingCall.room_name, 'ffmuc')}
+                    style={{ width: '100%' }}
+                  />
+                </>
               ) : null}
               <PrimaryButton
                 theme={theme}
