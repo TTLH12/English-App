@@ -62,12 +62,27 @@ const AppShell: React.FC = () => {
     );
   }
 
+  const bgWebStyle =
+    Platform.OS === 'web'
+      ? ({ backgroundImage: theme.bgGradientWeb } as object)
+      : null;
+
   if (!state.hasOnboarded) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={['top', 'bottom']}>
-        <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />
-        <OnboardingScreen />
-      </SafeAreaView>
+      <View style={[{ flex: 1, backgroundColor: theme.bg, overflow: 'hidden' }, bgWebStyle]}>
+        {Platform.OS !== 'web' ? (
+          <>
+            <View pointerEvents="none" style={[styles.orbOne, { backgroundColor: theme.orbOne }]} />
+            <View pointerEvents="none" style={[styles.orbTwo, { backgroundColor: theme.orbTwo }]} />
+            <View pointerEvents="none" style={[styles.orbThree, { backgroundColor: theme.orbThree }]} />
+            <View pointerEvents="none" style={[styles.orbFour, { backgroundColor: theme.orbFour }]} />
+          </>
+        ) : null}
+        <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
+          <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />
+          <OnboardingScreen />
+        </SafeAreaView>
+      </View>
     );
   }
 
@@ -98,30 +113,17 @@ const AppShell: React.FC = () => {
     }
   };
 
-  const bgWebStyle =
-    Platform.OS === 'web'
-      ? ({ backgroundImage: theme.bgGradientWeb } as object)
-      : null;
-
   return (
-    <View style={[{ flex: 1, backgroundColor: theme.bg }, bgWebStyle]}>
-      {/* Soft luminous iridescent glass orbs (lightweight, zero extra packages) */}
-      <View
-        pointerEvents="none"
-        style={[styles.orbOne, { backgroundColor: theme.orbOne }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.orbTwo, { backgroundColor: theme.orbTwo }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.orbThree, { backgroundColor: theme.orbThree }]}
-      />
-      <View
-        pointerEvents="none"
-        style={[styles.orbFour, { backgroundColor: theme.orbFour }]}
-      />
+    <View style={[{ flex: 1, backgroundColor: theme.bg, overflow: 'hidden' }, bgWebStyle]}>
+      {/* On native, render soft ambient circles; on Web, CSS radial-gradient provides silky blur without hard edges */}
+      {Platform.OS !== 'web' ? (
+        <>
+          <View pointerEvents="none" style={[styles.orbOne, { backgroundColor: theme.orbOne }]} />
+          <View pointerEvents="none" style={[styles.orbTwo, { backgroundColor: theme.orbTwo }]} />
+          <View pointerEvents="none" style={[styles.orbThree, { backgroundColor: theme.orbThree }]} />
+          <View pointerEvents="none" style={[styles.orbFour, { backgroundColor: theme.orbFour }]} />
+        </>
+      ) : null}
 
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
         <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />

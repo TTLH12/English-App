@@ -194,51 +194,47 @@ export const HomeScreen: React.FC = () => {
 
         {/* 6. AI Helper & Import */}
         <View style={styles.splitRow}>
-          <Pressable
-            onPress={() => setRoute('assistant')}
-            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-          >
-            <Feather name="help-circle" size={18} color={theme.accent} />
-            <Text style={[styles.halfTitle, { color: theme.ink }]}>AI hỗ trợ học</Text>
-            <Text style={[styles.halfDesc, { color: theme.muted }]}>
-              Hỏi nghĩa, sửa câu & ngữ pháp
-            </Text>
+          <Pressable onPress={() => setRoute('assistant')} style={{ flex: 1 }}>
+            <PaperCard theme={theme} style={styles.halfCard}>
+              <Feather name="help-circle" size={18} color={theme.accent} />
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>AI hỗ trợ học</Text>
+              <Text style={[styles.halfDesc, { color: theme.muted }]}>
+                Hỏi nghĩa, sửa câu & ngữ pháp
+              </Text>
+            </PaperCard>
           </Pressable>
 
-          <Pressable
-            onPress={() => setRoute('import')}
-            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-          >
-            <Feather name="upload" size={18} color={theme.accent} />
-            <Text style={[styles.halfTitle, { color: theme.ink }]}>Nhập file / link</Text>
-            <Text style={[styles.halfDesc, { color: theme.muted }]}>
-              Anki, Quizlet, CSV, JSON, Sheets
-            </Text>
+          <Pressable onPress={() => setRoute('import')} style={{ flex: 1 }}>
+            <PaperCard theme={theme} style={styles.halfCard}>
+              <Feather name="upload" size={18} color={theme.accent} />
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>Nhập file / link</Text>
+              <Text style={[styles.halfDesc, { color: theme.muted }]}>
+                Anki, Quizlet, CSV, JSON, Sheets
+              </Text>
+            </PaperCard>
           </Pressable>
         </View>
 
-        {/* 6. Grammar & Mistakes */}
+        {/* 7. Grammar & Mistakes */}
         <View style={styles.splitRow}>
-          <Pressable
-            onPress={() => setRoute('grammar')}
-            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-          >
-            <Feather name="edit-3" size={18} color={theme.accent} />
-            <Text style={[styles.halfTitle, { color: theme.ink }]}>12 Thì & Cụm từ</Text>
-            <Text style={[styles.halfDesc, { color: theme.muted }]}>
-              Đủ thì, cụm danh từ & Vietlish
-            </Text>
+          <Pressable onPress={() => setRoute('grammar')} style={{ flex: 1 }}>
+            <PaperCard theme={theme} style={styles.halfCard}>
+              <Feather name="edit-3" size={18} color={theme.accent} />
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>12 Thì & Cụm từ</Text>
+              <Text style={[styles.halfDesc, { color: theme.muted }]}>
+                Đủ thì, cụm danh từ & Vietlish
+              </Text>
+            </PaperCard>
           </Pressable>
 
-          <Pressable
-            onPress={() => setRoute('profile')}
-            style={[styles.halfCard, { backgroundColor: theme.card, borderColor: theme.border }]}
-          >
-            <Feather name="bookmark" size={18} color={theme.accent} />
-            <Text style={[styles.halfTitle, { color: theme.ink }]}>Sổ tay lỗi & Đã lưu</Text>
-            <Text style={[styles.halfDesc, { color: theme.muted }]}>
-              {state.bookmarks.length} lưu · {weakCount + state.mistakes.length} cần xem lại
-            </Text>
+          <Pressable onPress={() => setRoute('profile')} style={{ flex: 1 }}>
+            <PaperCard theme={theme} style={styles.halfCard}>
+              <Feather name="bookmark" size={18} color={theme.accent} />
+              <Text style={[styles.halfTitle, { color: theme.ink }]}>Sổ tay lỗi & Đã lưu</Text>
+              <Text style={[styles.halfDesc, { color: theme.muted }]}>
+                {state.bookmarks.length} lưu · {weakCount + state.mistakes.length} cần xem lại
+              </Text>
+            </PaperCard>
           </Pressable>
         </View>
       </View>
@@ -355,8 +351,6 @@ const styles = StyleSheet.create({
   },
   halfCard: {
     flex: 1,
-    borderWidth: 1,
-    borderRadius: 16,
     padding: 14,
     gap: 5,
   },

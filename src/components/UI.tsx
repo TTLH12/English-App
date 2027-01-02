@@ -190,6 +190,8 @@ export const ProgressBar: React.FC<{
           backgroundColor: theme.surfaceStrong,
           borderTopColor: 'rgba(255,255,255,0.85)',
           borderBottomColor: 'rgba(255,255,255,0.45)',
+          borderLeftColor: 'rgba(255,255,255,0.65)',
+          borderRightColor: 'rgba(255,255,255,0.55)',
           height,
         },
       ]}
