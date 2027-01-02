@@ -20,6 +20,7 @@ import { DuoScreen } from './src/screens/DuoScreen';
 import { AssistantScreen } from './src/screens/AssistantScreen';
 import { ImportScreen } from './src/screens/ImportScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { initWebAnalytics, trackScreen } from './src/services/analytics';
 
 const NAV_ITEMS: Array<{
   key: TabRoute;
@@ -57,6 +58,14 @@ const AppShell: React.FC = () => {
   const { ready, state, theme, route, setRoute, toggleTheme } = useApp();
   const { width } = useWindowDimensions();
   const isWide = width >= 820;
+
+  React.useEffect(() => {
+    initWebAnalytics();
+  }, []);
+
+  React.useEffect(() => {
+    if (ready) trackScreen(route);
+  }, [ready, route]);
 
   if (!ready) {
     return (
