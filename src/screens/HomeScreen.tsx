@@ -200,8 +200,8 @@ export const HomeScreen: React.FC = () => {
               <Text style={[styles.halfTitle, { color: theme.ink }]}>Bạn bè & Kết nối</Text>
               <Text style={[styles.halfDesc, { color: theme.muted }]}>
                 {state.hasAccount && state.userId
-                  ? `ID: ${state.userId} · ${state.friends.length} bạn`
-                  : 'Tạo ID để kết bạn, chat & gọi'}
+                  ? `ID: ${state.userId} · Lời mời & chat`
+                  : 'Tạo ID để kết bạn & chat online'}
               </Text>
             </PaperCard>
           </Pressable>

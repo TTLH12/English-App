@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
@@ -13,50 +14,105 @@ import { Feather } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { lookupWordFromText } from '../services/dictionary';
 import { speakEnglish } from '../services/speech';
+import {
+  fetchDirectMessages,
+  fetchSocialOverview,
+  removeFriendship,
+  respondFriendRequest,
+  sendDirectMessage,
+  sendFriendRequest,
+  upsertSocialProfile,
+  type DirectMessageRow,
+  type SocialOverview,
+  type SocialProfile,
+} from '../services/socialApi';
 import { FONT_SERIF } from '../theme/theme';
-import type { CEFRLevel, FriendEntry } from '../types';
 import { Badge, PageTitle, PaperCard, PrimaryButton } from '../components/UI';
 
-const LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const EMPTY_OVERVIEW: SocialOverview = { incoming: [], outgoing: [], friends: [] };
 
 export const SocialScreen: React.FC = () => {
-  const {
-    state,
-    theme,
-    createAccount,
-    addFriend,
-    removeFriend,
-    sendFriendMessage,
-    setDisplayName,
-    openWord,
-    setRoute,
-  } = useApp();
+  const { state, theme, createAccount, setDisplayName, openWord, setRoute } = useApp();
 
   // Account creation form
   const [nameDraft, setNameDraft] = useState(
     state.displayName === 'Bạn' ? '' : state.displayName
   );
   const [nameErr, setNameErr] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
 
-  // Add friend form
-  const [friendName, setFriendName] = useState('');
+  // Online social state
+  const [overview, setOverview] = useState<SocialOverview>(EMPTY_OVERVIEW);
+  const [syncing, setSyncing] = useState(false);
+  const [netErr, setNetErr] = useState<string | null>(null);
+
+  // Add friend request by ID
   const [friendIdInput, setFriendIdInput] = useState('');
-  const [friendLevel, setFriendLevel] = useState<CEFRLevel>(state.selectedLevel);
+  const [sendingReq, setSendingReq] = useState(false);
   const [friendErr, setFriendErr] = useState<string | null>(null);
   const [friendOk, setFriendOk] = useState<string | null>(null);
 
-  // Direct chat state
-  const [activeFriend, setActiveFriend] = useState<FriendEntry | null>(null);
+  // Live 1-1 chat state
+  const [activeFriend, setActiveFriend] = useState<SocialProfile | null>(null);
+  const [messages, setMessages] = useState<DirectMessageRow[]>([]);
   const [chatDraft, setChatDraft] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const threadMessages = useMemo(() => {
-    if (!activeFriend) return [];
-    return state.friendMessages.filter((m) => m.friendId === activeFriend.id);
-  }, [activeFriend, state.friendMessages]);
+  const refreshOverview = useCallback(async () => {
+    if (!state.hasAccount || !state.userId) return;
+    try {
+      setNetErr(null);
+      const data = await fetchSocialOverview(state.userId);
+      setOverview(data);
+    } catch {
+      setNetErr('Đang ngoại tuyến hoặc chưa kết nối được máy chủ Supabase.');
+    }
+  }, [state.hasAccount, state.userId]);
+
+  const refreshThread = useCallback(async () => {
+    if (!state.hasAccount || !state.userId || !activeFriend) return;
+    try {
+      const rows = await fetchDirectMessages(state.userId, activeFriend.user_id);
+      setMessages(rows);
+    } catch {
+      // Keep current thread silently on temporary network drop
+    }
+  }, [state.hasAccount, state.userId, activeFriend]);
+
+  // Ensure local account profile is registered online on Supabase
+  useEffect(() => {
+    if (!state.hasAccount || !state.userId) return;
+    setSyncing(true);
+    upsertSocialProfile(state.userId, state.displayName, state.selectedLevel)
+      .then(() => refreshOverview())
+      .catch(() => setNetErr('Không đồng bộ được hồ sơ lên máy chủ.'))
+      .finally(() => setSyncing(false));
+  }, [state.hasAccount, state.userId, state.displayName, state.selectedLevel, refreshOverview]);
+
+  // Live polling every 3.5s for incoming friend requests & messages
+  useEffect(() => {
+    if (!state.hasAccount || !state.userId) return;
+    const timer = setInterval(() => {
+      if (activeFriend) {
+        void refreshThread();
+      } else {
+        void refreshOverview();
+      }
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [state.hasAccount, state.userId, activeFriend, refreshOverview, refreshThread]);
+
+  // Load messages immediately when opening a chat
+  useEffect(() => {
+    if (activeFriend) {
+      setMessages([]);
+      void refreshThread();
+    }
+  }, [activeFriend, refreshThread]);
 
   const copyId = async () => {
     const id = state.userId;
@@ -83,9 +139,9 @@ export const SocialScreen: React.FC = () => {
       >
         <PageTitle
           theme={theme}
-          kicker="Kết nối bạn bè"
+          kicker="Kết nối bạn bè Online"
           title="Tạo tài khoản nhận ID"
-          subtitle="Chỉ cần nhập tên hiển thị — VOCA sẽ cấp cho bạn 1 mã ID riêng (VOCA-XXXX) để kết bạn, nhắn tin, gọi thoại và vào phòng học chung."
+          subtitle="Chỉ cần nhập tên — hệ thống tự cấp 1 mã VOCA-XXXX duy nhất trên máy chủ để 2 máy gửi lời mời kết bạn và nhắn tin trực tiếp."
         />
 
         <PaperCard theme={theme} style={{ gap: 12 }}>
@@ -98,7 +154,7 @@ export const SocialScreen: React.FC = () => {
                 Tạo nhanh trong 3 giây
               </Text>
               <Text style={[styles.cardDesc, { color: theme.muted }]}>
-                Không cần email, không cần mật khẩu, miễn phí 100%.
+                Không cần email, không cần mật khẩu, lưu trực tuyến qua Supabase.
               </Text>
             </View>
           </View>
@@ -121,14 +177,18 @@ export const SocialScreen: React.FC = () => {
 
           <PrimaryButton
             theme={theme}
-            label="Tạo tài khoản & Cấp mã ID"
+            label={creating ? 'Đang tạo ID...' : 'Tạo tài khoản & Cấp mã ID'}
             icon="check-circle"
             onPress={() => {
               if (!nameDraft.trim()) {
                 setNameErr('Hãy nhập tên của bạn để người khác dễ nhận diện nhé.');
                 return;
               }
-              createAccount(nameDraft.trim());
+              setCreating(true);
+              const newId = createAccount(nameDraft.trim());
+              upsertSocialProfile(newId, nameDraft.trim(), state.selectedLevel)
+                .catch(() => {})
+                .finally(() => setCreating(false));
             }}
           />
         </PaperCard>
@@ -136,13 +196,23 @@ export const SocialScreen: React.FC = () => {
     );
   }
 
-  // ===== ACTIVE 1-1 CHAT WITH A FRIEND =====
+  // ===== ACTIVE LIVE 1-1 CHAT =====
   if (activeFriend) {
-    const sendMsg = () => {
-      if (!chatDraft.trim()) return;
-      sendFriendMessage(activeFriend.id, chatDraft.trim(), 'me');
+    const handleSendMsg = async () => {
+      const text = chatDraft.trim();
+      if (!text || sendingMsg) return;
+      setSendingMsg(true);
       setChatDraft('');
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+      try {
+        await sendDirectMessage(state.userId, activeFriend.user_id, text);
+        await refreshThread();
+        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+      } catch {
+        setChatDraft(text);
+        setNetErr('Chưa gửi được tin nhắn — kiểm tra kết nối mạng.');
+      } finally {
+        setSendingMsg(false);
+      }
     };
 
     const handleWordTap = (tok: string) => {
@@ -154,13 +224,21 @@ export const SocialScreen: React.FC = () => {
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View style={styles.chatHeaderWrap}>
           <PaperCard theme={theme} style={styles.chatHeaderCard}>
-            <Pressable onPress={() => setActiveFriend(null)} hitSlop={8}>
+            <Pressable
+              onPress={() => {
+                setActiveFriend(null);
+                void refreshOverview();
+              }}
+              hitSlop={8}
+            >
               <Feather name="arrow-left" size={20} color={theme.ink} />
             </Pressable>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: theme.ink }]}>{activeFriend.name}</Text>
+              <Text style={[styles.cardTitle, { color: theme.ink }]}>
+                {activeFriend.display_name}
+              </Text>
               <Text style={{ fontSize: 11, color: theme.subtle }}>
-                {activeFriend.id} · Cấp độ {activeFriend.level}
+                {activeFriend.user_id} · Cấp độ {activeFriend.level} · Đang đồng bộ trực tiếp
               </Text>
             </View>
             <Pressable
@@ -178,13 +256,22 @@ export const SocialScreen: React.FC = () => {
           style={{ flex: 1 }}
           contentContainerStyle={styles.chatList}
           showsVerticalScrollIndicator={false}
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
         >
           <Text style={[styles.chatHint, { color: theme.subtle }]}>
-            Chạm vào từ tiếng Anh trong tin nhắn để tra nghĩa nhanh hoặc bấm loa để nghe.
+            Chạm vào từ tiếng Anh trong tin nhắn bạn gửi để tra nghĩa nhanh hoặc bấm loa để nghe.
           </Text>
 
-          {threadMessages.map((m) => {
-            const isMe = m.sender === 'me';
+          {messages.length === 0 ? (
+            <PaperCard theme={theme} style={{ alignItems: 'center', marginTop: 12 }}>
+              <Text style={{ fontSize: 13, color: theme.muted, textAlign: 'center' }}>
+                Chưa có tin nhắn nào. Hãy gửi lời chào đầu tiên bằng tiếng Anh nhé!
+              </Text>
+            </PaperCard>
+          ) : null}
+
+          {messages.map((m) => {
+            const isMe = m.sender_id === state.userId;
             const tokens = m.text.split(/(\s+)/);
             return (
               <View
@@ -199,8 +286,14 @@ export const SocialScreen: React.FC = () => {
                 ]}
               >
                 <View style={styles.bubbleTop}>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: isMe ? '#fff' : theme.muted }}>
-                    {isMe ? state.displayName : activeFriend.name}
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: isMe ? '#fff' : theme.muted,
+                    }}
+                  >
+                    {isMe ? state.displayName : activeFriend.display_name}
                   </Text>
                   <Pressable
                     onPress={() => speakEnglish(m.text, { accent: state.accent })}
@@ -234,22 +327,38 @@ export const SocialScreen: React.FC = () => {
           })}
         </ScrollView>
 
-        <View style={[styles.composer, { backgroundColor: theme.tabBg, borderTopColor: theme.border }]}>
+        <View
+          style={[
+            styles.composer,
+            { backgroundColor: theme.tabBg, borderTopColor: theme.border },
+          ]}
+        >
           <View style={styles.inputRow}>
             <TextInput
               value={chatDraft}
               onChangeText={setChatDraft}
               placeholder="Nhắn tin tiếng Anh hoặc tiếng Việt..."
               placeholderTextColor={theme.subtle}
-              onSubmitEditing={sendMsg}
+              onSubmitEditing={() => {
+                void handleSendMsg();
+              }}
               returnKeyType="send"
               style={[
                 styles.chatInput,
                 { backgroundColor: theme.card, borderColor: theme.border, color: theme.ink },
               ]}
             />
-            <Pressable onPress={sendMsg} style={[styles.sendBtn, { backgroundColor: theme.accent }]}>
-              <Feather name="send" size={17} color="#fff" />
+            <Pressable
+              onPress={() => {
+                void handleSendMsg();
+              }}
+              style={[styles.sendBtn, { backgroundColor: theme.accent }]}
+            >
+              {sendingMsg ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Feather name="send" size={17} color="#fff" />
+              )}
             </Pressable>
           </View>
         </View>
@@ -267,12 +376,12 @@ export const SocialScreen: React.FC = () => {
                 <Feather name="phone-call" size={28} color={theme.accent} />
               </View>
               <Text style={[styles.callTitle, { color: theme.ink }]}>
-                Gọi thoại với {activeFriend.name}
+                Gọi thoại với {activeFriend.display_name}
               </Text>
-              <Badge label={activeFriend.id} bg={theme.aquaSoft} color={theme.aqua} />
+              <Badge label={activeFriend.user_id} bg={theme.aquaSoft} color={theme.aqua} />
               <Text style={[styles.cardDesc, { color: theme.muted, textAlign: 'center' }]}>
-                Khung gọi điện đã sẵn sàng! Để kết nối âm thanh trực tiếp giữa 2 điện thoại online,
-                cần gắn thêm Supabase Realtime + LiveKit/Agora (WebRTC miễn phí gói cơ bản).
+                Hai bạn đã kết nối online qua Supabase! Gọi thoại trực tiếp (Voice Call) sẽ được bật
+                ở bước tiếp theo khi gắn LiveKit/Agora WebRTC.
               </Text>
               <PrimaryButton
                 theme={theme}
@@ -288,7 +397,7 @@ export const SocialScreen: React.FC = () => {
     );
   }
 
-  // ===== MAIN SOCIAL HUB =====
+  // ===== MAIN ONLINE SOCIAL HUB =====
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: 'transparent' }}
@@ -297,10 +406,30 @@ export const SocialScreen: React.FC = () => {
     >
       <PageTitle
         theme={theme}
-        kicker="Tài khoản & Kết nối"
+        kicker="Đồng bộ trực tuyến · Supabase"
         title="Bạn bè & Nhắn tin"
-        subtitle="Chia sẻ mã ID của bạn để kết bạn, trò chuyện trực tiếp hoặc gọi điện luyện nói."
+        subtitle="Nhập ID của bạn kia để gửi lời mời kết bạn. Khi người kia bấm Đồng ý, hai bạn nhắn tin trực tiếp ngay!"
+        right={
+          <Pressable
+            onPress={() => {
+              void refreshOverview();
+            }}
+            style={[styles.refreshBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
+          >
+            {syncing ? (
+              <ActivityIndicator size="small" color={theme.accent} />
+            ) : (
+              <Feather name="refresh-cw" size={15} color={theme.accent} />
+            )}
+          </Pressable>
+        }
       />
+
+      {netErr ? (
+        <PaperCard theme={theme} style={{ backgroundColor: theme.warnSoft, marginBottom: 12 }}>
+          <Text style={{ fontSize: 12, color: theme.warn }}>{netErr}</Text>
+        </PaperCard>
+      ) : null}
 
       {/* My Account Card */}
       <PaperCard theme={theme} style={{ gap: 10, backgroundColor: theme.accentSoft }}>
@@ -312,7 +441,9 @@ export const SocialScreen: React.FC = () => {
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardTitle, { color: theme.ink }]}>{state.displayName}</Text>
               <Text style={{ fontSize: 12, color: theme.muted }}>
-                Mã ID: <Text style={{ fontWeight: '800', color: theme.accent }}>{state.userId}</Text> · {state.selectedLevel}
+                Mã ID:{' '}
+                <Text style={{ fontWeight: '800', color: theme.accent }}>{state.userId}</Text> ·{' '}
+                {state.selectedLevel}
               </Text>
             </View>
           </View>
@@ -342,7 +473,10 @@ export const SocialScreen: React.FC = () => {
               theme={theme}
               label="Lưu"
               onPress={() => {
-                if (nameDraft.trim()) setDisplayName(nameDraft.trim());
+                if (nameDraft.trim()) {
+                  setDisplayName(nameDraft.trim());
+                  void upsertSocialProfile(state.userId, nameDraft.trim(), state.selectedLevel);
+                }
                 setEditingName(false);
               }}
             />
@@ -369,39 +503,29 @@ export const SocialScreen: React.FC = () => {
           />
         </View>
         {copiedMsg ? (
-          <Text style={{ fontSize: 12, color: theme.success, fontWeight: '600', textAlign: 'center' }}>
+          <Text
+            style={{ fontSize: 12, color: theme.success, fontWeight: '600', textAlign: 'center' }}
+          >
             {copiedMsg}
           </Text>
         ) : null}
       </PaperCard>
 
-      {/* Add Friend by ID */}
+      {/* Send Friend Request by ID */}
       <PaperCard theme={theme} style={{ gap: 10, marginTop: 14 }}>
-        <Text style={[styles.cardTitle, { color: theme.ink }]}>Kết bạn bằng mã ID</Text>
+        <Text style={[styles.cardTitle, { color: theme.ink }]}>Gửi lời mời kết bạn</Text>
         <Text style={[styles.cardDesc, { color: theme.muted }]}>
-          Nhập tên và mã `VOCA-XXXX` của bạn bè để thêm vào danh sách kết nối.
+          Chỉ cần nhập đúng mã <Text style={{ fontWeight: '700' }}>VOCA-XXXX</Text> của bạn kia.
         </Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput
-            value={friendName}
-            onChangeText={(t) => {
-              setFriendName(t);
-              setFriendErr(null);
-            }}
-            placeholder="Tên bạn học"
-            placeholderTextColor={theme.subtle}
-            style={[
-              styles.input,
-              { flex: 1, backgroundColor: theme.surface, borderColor: theme.border, color: theme.ink },
-            ]}
-          />
           <TextInput
             value={friendIdInput}
             onChangeText={(t) => {
               setFriendIdInput(t);
               setFriendErr(null);
+              setFriendOk(null);
             }}
-            placeholder="VOCA-XXXX"
+            placeholder="Ví dụ: VOCA-8H2Q"
             placeholderTextColor={theme.subtle}
             autoCapitalize="characters"
             style={[
@@ -409,84 +533,155 @@ export const SocialScreen: React.FC = () => {
               { flex: 1, backgroundColor: theme.surface, borderColor: theme.border, color: theme.ink },
             ]}
           />
+          <PrimaryButton
+            theme={theme}
+            label={sendingReq ? 'Đang gửi...' : 'Gửi lời mời'}
+            icon="send"
+            variant="soft"
+            onPress={() => {
+              if (sendingReq) return;
+              setSendingReq(true);
+              setFriendErr(null);
+              setFriendOk(null);
+              sendFriendRequest(state.userId, friendIdInput)
+                .then((res) => {
+                  if (!res.ok) {
+                    setFriendErr(res.error ?? 'Chưa gửi được lời mời.');
+                  } else {
+                    setFriendOk(
+                      `Đã gửi lời mời kết bạn tới ${res.targetName ?? friendIdInput}! Đang chờ bạn ấy đồng ý.`
+                    );
+                    setFriendIdInput('');
+                    void refreshOverview();
+                  }
+                })
+                .catch(() => setFriendErr('Lỗi kết nối mạng. Hãy thử lại.'))
+                .finally(() => setSendingReq(false));
+            }}
+          />
         </View>
-
-        <View style={styles.chipRow}>
-          {LEVELS.map((lv) => (
-            <Pressable
-              key={lv}
-              onPress={() => setFriendLevel(lv)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: friendLevel === lv ? theme.aquaSoft : theme.surface,
-                  borderColor: friendLevel === lv ? theme.aqua : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '700',
-                  color: friendLevel === lv ? theme.aqua : theme.muted,
-                }}
-              >
-                {lv}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
         {friendErr ? <Text style={{ fontSize: 12, color: theme.danger }}>{friendErr}</Text> : null}
         {friendOk ? <Text style={{ fontSize: 12, color: theme.success }}>{friendOk}</Text> : null}
-
-        <PrimaryButton
-          theme={theme}
-          label="Thêm bạn bè"
-          icon="user-plus"
-          variant="soft"
-          onPress={() => {
-            const res = addFriend(friendIdInput, friendName, friendLevel);
-            if (!res.ok) {
-              setFriendErr(res.error ?? 'Chưa thêm được.');
-              setFriendOk(null);
-            } else {
-              setFriendOk(`Đã kết bạn với ${friendName.trim()} (${friendIdInput.trim().toUpperCase()})!`);
-              setFriendName('');
-              setFriendIdInput('');
-            }
-          }}
-        />
       </PaperCard>
 
-      {/* Friends List */}
+      {/* Incoming Friend Requests */}
+      {overview.incoming.length > 0 ? (
+        <>
+          <Text style={[styles.sectionKicker, { color: theme.accent }]}>
+            LỜI MỜI ĐẾN ({overview.incoming.length})
+          </Text>
+          <View style={{ gap: 10 }}>
+            {overview.incoming.map(({ request, profile }) => (
+              <PaperCard
+                key={request.id}
+                theme={theme}
+                style={[styles.friendRow, { backgroundColor: theme.aquaSoft }]}
+              >
+                <View style={[styles.avatar, { backgroundColor: theme.aqua }]}>
+                  <Text style={{ fontWeight: '800', color: '#fff' }}>
+                    {profile.display_name.slice(0, 1).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: theme.ink }]}>
+                    {profile.display_name}
+                  </Text>
+                  <Text style={{ fontSize: 12, color: theme.muted }}>
+                    {profile.user_id} · Cấp độ {profile.level}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    void respondFriendRequest(request.id, 'accepted').then(refreshOverview);
+                  }}
+                  style={[styles.reqActionBtn, { backgroundColor: theme.success }]}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>Đồng ý</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    void respondFriendRequest(request.id, 'rejected').then(refreshOverview);
+                  }}
+                  style={[styles.reqActionBtn, { backgroundColor: theme.dangerSoft }]}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: theme.danger }}>
+                    Từ chối
+                  </Text>
+                </Pressable>
+              </PaperCard>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* Outgoing Pending Requests */}
+      {overview.outgoing.length > 0 ? (
+        <>
+          <Text style={[styles.sectionKicker, { color: theme.subtle }]}>
+            ĐANG CHỜ PHẢN HỒI ({overview.outgoing.length})
+          </Text>
+          <View style={{ gap: 8 }}>
+            {overview.outgoing.map(({ request, profile }) => (
+              <PaperCard key={request.id} theme={theme} style={styles.friendRow}>
+                <View style={[styles.avatar, { backgroundColor: theme.surfaceStrong }]}>
+                  <Text style={{ fontWeight: '800', color: theme.muted }}>
+                    {profile.display_name.slice(0, 1).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: theme.ink }]}>
+                    {profile.display_name}
+                  </Text>
+                  <Text style={{ fontSize: 12, color: theme.subtle }}>
+                    {profile.user_id} · Chờ đồng ý
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    void removeFriendship(request.id).then(refreshOverview);
+                  }}
+                  hitSlop={8}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: theme.muted }}>Hủy</Text>
+                </Pressable>
+              </PaperCard>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* Accepted Friends List */}
       <Text style={[styles.sectionKicker, { color: theme.subtle }]}>
-        DANH SÁCH BẠN BÈ ({state.friends.length})
+        BẠN BÈ ĐÃ KẾT NỐI ({overview.friends.length})
       </Text>
 
-      {state.friends.length === 0 ? (
+      {overview.friends.length === 0 ? (
         <PaperCard theme={theme}>
           <Text style={[styles.cardDesc, { color: theme.muted }]}>
-            Chưa có bạn bè nào. Hãy gửi mã <Text style={{ fontWeight: '700', color: theme.accent }}>{state.userId}</Text> cho bạn bè hoặc nhập mã của họ ở trên để bắt đầu trò chuyện & gọi điện.
+            Chưa có bạn bè nào. Hãy gửi mã{' '}
+            <Text style={{ fontWeight: '700', color: theme.accent }}>{state.userId}</Text> cho bạn
+            của bạn, hoặc nhập mã của họ ở trên để gửi lời mời!
           </Text>
         </PaperCard>
       ) : (
         <View style={{ gap: 10 }}>
-          {state.friends.map((f) => (
-            <PaperCard key={f.id} theme={theme} style={styles.friendRow}>
+          {overview.friends.map(({ requestId, profile }) => (
+            <PaperCard key={requestId} theme={theme} style={styles.friendRow}>
               <View style={[styles.avatar, { backgroundColor: theme.aquaSoft }]}>
                 <Text style={{ fontWeight: '800', color: theme.aqua }}>
-                  {f.name.slice(0, 1).toUpperCase()}
+                  {profile.display_name.slice(0, 1).toUpperCase()}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.cardTitle, { color: theme.ink }]}>{f.name}</Text>
+                <Text style={[styles.cardTitle, { color: theme.ink }]}>
+                  {profile.display_name}
+                </Text>
                 <Text style={{ fontSize: 12, color: theme.subtle }}>
-                  {f.id} · Cấp độ {f.level}
+                  {profile.user_id} · Cấp độ {profile.level}
                 </Text>
               </View>
               <Pressable
-                onPress={() => setActiveFriend(f)}
+                onPress={() => setActiveFriend(profile)}
                 style={[styles.actionIcon, { backgroundColor: theme.accentSoft }]}
                 hitSlop={6}
               >
@@ -494,7 +689,7 @@ export const SocialScreen: React.FC = () => {
               </Pressable>
               <Pressable
                 onPress={() => {
-                  setActiveFriend(f);
+                  setActiveFriend(profile);
                   setShowCallModal(true);
                 }}
                 style={[styles.actionIcon, { backgroundColor: theme.aquaSoft }]}
@@ -502,17 +697,18 @@ export const SocialScreen: React.FC = () => {
               >
                 <Feather name="phone" size={16} color={theme.aqua} />
               </Pressable>
-              <Pressable onPress={() => removeFriend(f.id)} hitSlop={8}>
+              <Pressable
+                onPress={() => {
+                  void removeFriendship(requestId).then(refreshOverview);
+                }}
+                hitSlop={8}
+              >
                 <Feather name="x" size={16} color={theme.subtle} />
               </Pressable>
             </PaperCard>
           ))}
         </View>
       )}
-
-      <Text style={[styles.note, { color: theme.subtle }]}>
-        Hiện danh sách bạn bè & tin nhắn được lưu cục bộ trên máy. Gắn thêm Supabase Realtime là 2 máy tự tìm mã ID, nhắn tin & đồng bộ trực tuyến.
-      </Text>
     </ScrollView>
   );
 };
@@ -524,6 +720,14 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     width: '100%',
     alignSelf: 'center',
+  },
+  refreshBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1.2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   lockIconRow: {
     flexDirection: 'row',
@@ -568,17 +772,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
   },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  chip: {
-    borderWidth: 1.2,
-    borderRadius: 99,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-  },
   sectionKicker: {
     fontSize: 11,
     fontWeight: '700',
@@ -598,6 +791,11 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  reqActionBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 99,
   },
   actionIcon: {
     width: 34,
@@ -713,11 +911,5 @@ const styles = StyleSheet.create({
     fontSize: 21,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  note: {
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-    marginTop: 18,
   },
 });
