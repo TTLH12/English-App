@@ -22,6 +22,7 @@ import { ImportScreen } from './src/screens/ImportScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { initWebAnalytics, trackScreen } from './src/services/analytics';
 import { fetchAppConfig, type AppConfigRow } from './src/services/socialApi';
+import { sendDeviceHeartbeat } from './src/services/deviceMonitor';
 
 const NAV_ITEMS: Array<{
   key: TabRoute;
@@ -84,6 +85,20 @@ const AppShell: React.FC = () => {
   React.useEffect(() => {
     if (ready) trackScreen(route);
   }, [ready, route]);
+
+  React.useEffect(() => {
+    if (!ready) return;
+    const ping = () => {
+      void sendDeviceHeartbeat({
+        userId: state.hasAccount ? state.userId : undefined,
+        displayName: state.displayName,
+        currentScreen: route,
+      });
+    };
+    ping();
+    const id = setInterval(ping, 60000);
+    return () => clearInterval(id);
+  }, [ready, route, state.hasAccount, state.userId, state.displayName]);
 
   if (!ready) {
     return (
