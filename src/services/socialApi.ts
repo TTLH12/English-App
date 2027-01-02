@@ -246,3 +246,239 @@ export async function sendDirectMessage(
     }),
   });
 }
+
+// ===== LIVE VOICE CALL SIGNALING =====
+export interface CallSignalRow {
+  id: string;
+  caller_id: string;
+  callee_id: string;
+  caller_name: string;
+  room_name: string;
+  status: 'ringing' | 'accepted' | 'declined' | 'ended';
+  created_at: string;
+}
+
+export async function createCallSignal(
+  callerId: string,
+  calleeId: string,
+  callerName: string
+): Promise<CallSignalRow> {
+  const roomName = `voca-call-${callerId.replace(/[^A-Z0-9]/g, '')}-${calleeId.replace(
+    /[^A-Z0-9]/g,
+    ''
+  )}-${Math.floor(1000 + Math.random() * 8999)}`.toLowerCase();
+
+  const rows = await apiFetch<CallSignalRow[]>('/call_signals', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      caller_id: callerId.trim().toUpperCase(),
+      callee_id: calleeId.trim().toUpperCase(),
+      caller_name: callerName.trim() || callerId,
+      room_name: roomName,
+      status: 'ringing',
+    }),
+  });
+  return rows[0];
+}
+
+export async function fetchIncomingCall(myId: string): Promise<CallSignalRow | null> {
+  const me = myId.trim().toUpperCase();
+  const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const rows = await apiFetch<CallSignalRow[]>(
+    `/call_signals?callee_id=eq.${encodeURIComponent(
+      me
+    )}&status=eq.ringing&created_at=gte.${encodeURIComponent(
+      cutoff
+    )}&order=created_at.desc&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
+export async function fetchCallById(callId: string): Promise<CallSignalRow | null> {
+  const rows = await apiFetch<CallSignalRow[]>(
+    `/call_signals?id=eq.${encodeURIComponent(callId)}&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
+export async function updateCallStatus(
+  callId: string,
+  status: CallSignalRow['status']
+): Promise<void> {
+  await apiFetch(`/call_signals?id=eq.${encodeURIComponent(callId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ status, updated_at: new Date().toISOString() }),
+  });
+}
+
+// ===== SHARED ONLINE POMODORO SESSIONS =====
+export interface StudySessionRow {
+  room_code: string;
+  host_id: string;
+  guest_id: string | null;
+  phase: 'study' | 'break';
+  is_running: boolean;
+  remaining_sec: number;
+  ends_at: number | null;
+  media_url: string;
+  updated_at?: string;
+}
+
+export function generateRoomCode(prefix: 'POMO' | 'DUEL'): string {
+  const num = Math.floor(1000 + Math.random() * 8999);
+  return `${prefix}-${num}`;
+}
+
+export async function createStudySession(hostId: string): Promise<StudySessionRow> {
+  const room_code = generateRoomCode('POMO');
+  const rows = await apiFetch<StudySessionRow[]>('/study_sessions', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      room_code,
+      host_id: hostId.trim().toUpperCase(),
+      guest_id: null,
+      phase: 'study',
+      is_running: false,
+      remaining_sec: 25 * 60,
+      ends_at: null,
+      media_url: '',
+    }),
+  });
+  return rows[0];
+}
+
+export async function fetchStudySession(roomCode: string): Promise<StudySessionRow | null> {
+  const rows = await apiFetch<StudySessionRow[]>(
+    `/study_sessions?room_code=eq.${encodeURIComponent(roomCode.trim().toUpperCase())}&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
+export async function joinStudySession(
+  roomCode: string,
+  guestId: string
+): Promise<StudySessionRow | null> {
+  const code = roomCode.trim().toUpperCase();
+  const existing = await fetchStudySession(code);
+  if (!existing) return null;
+  if (existing.host_id !== guestId.trim().toUpperCase()) {
+    await apiFetch(`/study_sessions?room_code=eq.${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        guest_id: guestId.trim().toUpperCase(),
+        updated_at: new Date().toISOString(),
+      }),
+    });
+  }
+  return fetchStudySession(code);
+}
+
+export async function updateStudySession(
+  roomCode: string,
+  patch: Partial<Pick<StudySessionRow, 'phase' | 'is_running' | 'remaining_sec' | 'ends_at' | 'media_url'>>
+): Promise<void> {
+  await apiFetch(`/study_sessions?room_code=eq.${encodeURIComponent(roomCode.trim().toUpperCase())}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+  });
+}
+
+// ===== ONLINE REAL-TIME 2-PLAYER VOCABULARY DUELS =====
+export interface DuoMatchRow {
+  room_code: string;
+  level: CEFRLevel;
+  seed: number;
+  host_id: string;
+  guest_id: string | null;
+  host_name: string;
+  guest_name: string | null;
+  host_score: number;
+  guest_score: number;
+  host_progress: number;
+  guest_progress: number;
+  status: 'waiting' | 'playing' | 'finished';
+}
+
+export async function createDuoMatch(
+  hostId: string,
+  hostName: string,
+  level: CEFRLevel
+): Promise<DuoMatchRow> {
+  const room_code = generateRoomCode('DUEL');
+  const seed = Math.floor(1000 + Math.random() * 8999);
+  const rows = await apiFetch<DuoMatchRow[]>('/duo_matches', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      room_code,
+      level,
+      seed,
+      host_id: hostId.trim().toUpperCase(),
+      host_name: hostName.trim() || hostId,
+      status: 'waiting',
+    }),
+  });
+  return rows[0];
+}
+
+export async function fetchDuoMatch(roomCode: string): Promise<DuoMatchRow | null> {
+  const rows = await apiFetch<DuoMatchRow[]>(
+    `/duo_matches?room_code=eq.${encodeURIComponent(roomCode.trim().toUpperCase())}&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
+export async function joinDuoMatch(
+  roomCode: string,
+  guestId: string,
+  guestName: string
+): Promise<DuoMatchRow | null> {
+  const code = roomCode.trim().toUpperCase();
+  const existing = await fetchDuoMatch(code);
+  if (!existing) return null;
+  if (existing.host_id !== guestId.trim().toUpperCase()) {
+    await apiFetch(`/duo_matches?room_code=eq.${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        guest_id: guestId.trim().toUpperCase(),
+        guest_name: guestName.trim() || guestId,
+        status: 'playing',
+        updated_at: new Date().toISOString(),
+      }),
+    });
+  }
+  return fetchDuoMatch(code);
+}
+
+export async function updateDuoMatchProgress(
+  roomCode: string,
+  isHost: boolean,
+  score: number,
+  progress: number,
+  finished: boolean
+): Promise<void> {
+  const body = isHost
+    ? {
+        host_score: score,
+        host_progress: progress,
+        ...(finished ? { status: 'finished' } : {}),
+        updated_at: new Date().toISOString(),
+      }
+    : {
+        guest_score: score,
+        guest_progress: progress,
+        ...(finished ? { status: 'finished' } : {}),
+        updated_at: new Date().toISOString(),
+      };
+  await apiFetch(`/duo_matches?room_code=eq.${encodeURIComponent(roomCode.trim().toUpperCase())}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify(body),
+  });
+}

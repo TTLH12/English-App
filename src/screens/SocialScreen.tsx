@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -15,13 +16,18 @@ import { useApp } from '../context/AppContext';
 import { lookupWordFromText } from '../services/dictionary';
 import { speakEnglish } from '../services/speech';
 import {
+  createCallSignal,
+  fetchCallById,
   fetchDirectMessages,
+  fetchIncomingCall,
   fetchSocialOverview,
   removeFriendship,
   respondFriendRequest,
   sendDirectMessage,
   sendFriendRequest,
+  updateCallStatus,
   upsertSocialProfile,
+  type CallSignalRow,
   type DirectMessageRow,
   type SocialOverview,
   type SocialProfile,
@@ -59,8 +65,55 @@ export const SocialScreen: React.FC = () => {
   const [messages, setMessages] = useState<DirectMessageRow[]>([]);
   const [chatDraft, setChatDraft] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
-  const [showCallModal, setShowCallModal] = useState(false);
+  const [outgoingCall, setOutgoingCall] = useState<CallSignalRow | null>(null);
+  const [incomingCall, setIncomingCall] = useState<CallSignalRow | null>(null);
+  const [callStatusNote, setCallStatusNote] = useState<string | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const openCallRoom = useCallback((roomName: string) => {
+    void Linking.openURL(`https://meet.jit.si/${roomName}`);
+  }, []);
+
+  const startLiveCall = useCallback(
+    async (friend: SocialProfile) => {
+      setCallStatusNote('Đang đổ chuông trên máy bạn kia...');
+      try {
+        const signal = await createCallSignal(
+          state.userId,
+          friend.user_id,
+          state.displayName
+        );
+        setOutgoingCall(signal);
+      } catch {
+        setCallStatusNote('Chưa tạo được cuộc gọi. Kiểm tra mạng nhé.');
+      }
+    },
+    [state.userId, state.displayName]
+  );
+
+  // Poll incoming calls & outgoing call status
+  useEffect(() => {
+    if (!state.hasAccount || !state.userId) return;
+    const t = setInterval(() => {
+      if (outgoingCall && outgoingCall.status === 'ringing') {
+        void fetchCallById(outgoingCall.id).then((row) => {
+          if (!row) return;
+          setOutgoingCall(row);
+          if (row.status === 'accepted') {
+            setCallStatusNote('Bạn đã nghe máy! Đang mở phòng thoại...');
+            openCallRoom(row.room_name);
+          } else if (row.status === 'declined') {
+            setCallStatusNote('Bạn ấy đã từ chối cuộc gọi.');
+          }
+        });
+      } else {
+        void fetchIncomingCall(state.userId).then((row) => {
+          setIncomingCall(row);
+        });
+      }
+    }, 2500);
+    return () => clearInterval(t);
+  }, [state.hasAccount, state.userId, outgoingCall, openCallRoom]);
 
   const refreshOverview = useCallback(async () => {
     if (!state.hasAccount || !state.userId) return;
@@ -242,7 +295,9 @@ export const SocialScreen: React.FC = () => {
               </Text>
             </View>
             <Pressable
-              onPress={() => setShowCallModal(true)}
+              onPress={() => {
+                void startLiveCall(activeFriend);
+              }}
               style={[styles.callCircle, { backgroundColor: theme.aquaSoft }]}
               hitSlop={6}
             >
@@ -363,12 +418,15 @@ export const SocialScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Voice Call Modal */}
+        {/* Outgoing / Active Call Modal */}
         <Modal
-          visible={showCallModal}
+          visible={!!outgoingCall}
           transparent
           animationType="fade"
-          onRequestClose={() => setShowCallModal(false)}
+          onRequestClose={() => {
+            if (outgoingCall) void updateCallStatus(outgoingCall.id, 'ended');
+            setOutgoingCall(null);
+          }}
         >
           <View style={styles.modalOverlay}>
             <PaperCard theme={theme} style={styles.callDialog}>
@@ -380,14 +438,27 @@ export const SocialScreen: React.FC = () => {
               </Text>
               <Badge label={activeFriend.user_id} bg={theme.aquaSoft} color={theme.aqua} />
               <Text style={[styles.cardDesc, { color: theme.muted, textAlign: 'center' }]}>
-                Hai bạn đã kết nối online qua Supabase! Gọi thoại trực tiếp (Voice Call) sẽ được bật
-                ở bước tiếp theo khi gắn LiveKit/Agora WebRTC.
+                {callStatusNote ?? 'Đang kết nối...'}
               </Text>
+              {outgoingCall ? (
+                <PrimaryButton
+                  theme={theme}
+                  label="Mở phòng thoại ngay"
+                  icon="mic"
+                  variant="soft"
+                  onPress={() => openCallRoom(outgoingCall.room_name)}
+                  style={{ width: '100%' }}
+                />
+              ) : null}
               <PrimaryButton
                 theme={theme}
-                label="Đóng"
-                variant="soft"
-                onPress={() => setShowCallModal(false)}
+                label="Kết thúc cuộc gọi"
+                variant="outline"
+                onPress={() => {
+                  if (outgoingCall) void updateCallStatus(outgoingCall.id, 'ended');
+                  setOutgoingCall(null);
+                  setCallStatusNote(null);
+                }}
                 style={{ width: '100%' }}
               />
             </PaperCard>
@@ -430,6 +501,56 @@ export const SocialScreen: React.FC = () => {
           <Text style={{ fontSize: 12, color: theme.warn }}>{netErr}</Text>
         </PaperCard>
       ) : null}
+
+      {/* Incoming Call Modal */}
+      <Modal
+        visible={!!incomingCall}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIncomingCall(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <PaperCard theme={theme} style={styles.callDialog}>
+            <View style={[styles.callAvatar, { backgroundColor: theme.aquaSoft }]}>
+              <Feather name="phone-incoming" size={28} color={theme.aqua} />
+            </View>
+            <Text style={[styles.callTitle, { color: theme.ink }]}>
+              {incomingCall?.caller_name} đang gọi cho bạn!
+            </Text>
+            <Badge
+              label={incomingCall?.caller_id ?? ''}
+              bg={theme.accentSoft}
+              color={theme.accent}
+            />
+            <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
+              <PrimaryButton
+                theme={theme}
+                label="Nghe máy"
+                icon="phone"
+                onPress={() => {
+                  if (!incomingCall) return;
+                  const room = incomingCall.room_name;
+                  void updateCallStatus(incomingCall.id, 'accepted');
+                  setIncomingCall(null);
+                  openCallRoom(room);
+                }}
+                style={{ flex: 1 }}
+              />
+              <PrimaryButton
+                theme={theme}
+                label="Từ chối"
+                variant="outline"
+                onPress={() => {
+                  if (!incomingCall) return;
+                  void updateCallStatus(incomingCall.id, 'declined');
+                  setIncomingCall(null);
+                }}
+                style={{ flex: 0.85 }}
+              />
+            </View>
+          </PaperCard>
+        </View>
+      </Modal>
 
       {/* My Account Card */}
       <PaperCard theme={theme} style={{ gap: 10, backgroundColor: theme.accentSoft }}>
@@ -690,7 +811,7 @@ export const SocialScreen: React.FC = () => {
               <Pressable
                 onPress={() => {
                   setActiveFriend(profile);
-                  setShowCallModal(true);
+                  void startLiveCall(profile);
                 }}
                 style={[styles.actionIcon, { backgroundColor: theme.aquaSoft }]}
                 hitSlop={6}
