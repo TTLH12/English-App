@@ -164,7 +164,7 @@ export const HomeScreen: React.FC = () => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.featureTitle, { color: theme.ink }]}>
-                Đọc & Nghe ngắn (14 bài A1–C2)
+                Đọc & Nghe ngắn (30 bài A1–C2)
               </Text>
               <Text style={[styles.featureDesc, { color: theme.muted }]}>
                 Chạm vào từng từ trong bài để tra nghĩa ngay, chỉnh tốc độ đọc.

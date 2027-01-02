@@ -1,7 +1,7 @@
 import type { ReadingLesson } from '../types';
 
 export const READING_LESSONS: ReadingLesson[] = [
-  // ===== A1 =====
+  // ===== A1 (5 bài) =====
   {
     id: 'quiet-morning-coffee',
     title: 'Buổi sáng yên tĩnh ở quán quen',
@@ -44,8 +44,36 @@ export const READING_LESSONS: ReadingLesson[] = [
       { en: 'Small steps help me feel proud and ready for tomorrow.', vi: 'Những bước nhỏ giúp mình thấy tự hào và sẵn sàng cho ngày mai.' },
     ],
   },
+  {
+    id: 'ordering-lunch-together',
+    title: 'Gọi bữa trưa cùng đồng nghiệp',
+    subtitle: 'Hội thoại ngắn hỏi món ngon và chia tiền đơn giản.',
+    level: 'A1',
+    category: 'Hội thoại',
+    durationLabel: '2 phút đọc',
+    sentences: [
+      { en: 'It is already noon, and everyone in the room feels hungry.', vi: 'Đã 12 giờ trưa rồi và ai trong phòng cũng thấy đói.' },
+      { en: 'My friend recommends a clean noodle shop across the street.', vi: 'Bạn mình giới thiệu một quán bún sạch sẽ ngay bên kia đường.' },
+      { en: 'I order a small bowl of chicken noodles and an iced tea.', vi: 'Mình gọi một tô phở gà nhỏ và một ly trà đá.' },
+      { en: 'The food arrives fast, and we enjoy a happy break together.', vi: 'Đồ ăn ra rất nhanh và tụi mình có giờ nghỉ vui vẻ cùng nhau.' },
+    ],
+  },
+  {
+    id: 'evening-walk-park',
+    title: 'Đi bộ hóng mát ở công viên',
+    subtitle: 'Câu đơn giản kể về hoạt động thư giãn sau giờ học.',
+    level: 'A1',
+    category: 'Đời sống',
+    durationLabel: '2 phút đọc',
+    sentences: [
+      { en: 'After dinner, I like to walk in the park near my apartment.', vi: 'Sau bữa tối, mình thích đi bộ ở công viên gần chung cư.' },
+      { en: 'The evening air is cool, and children play happily on the grass.', vi: 'Không khí buổi tối rất mát, còn trẻ con thì chơi đùa vui vẻ trên bãi cỏ.' },
+      { en: 'I put on my headphones and listen to slow English stories.', vi: 'Mình đeo tai nghe và nghe những câu chuyện tiếng Anh đọc chậm.' },
+      { en: 'When I get home, I feel calm and sleep much better.', vi: 'Lúc về tới nhà, mình thấy nhẹ nhõm và ngủ ngon hơn hẳn.' },
+    ],
+  },
 
-  // ===== A2 =====
+  // ===== A2 (5 bài) =====
   {
     id: 'catching-up-after-work',
     title: 'Hàn huyên cùng bạn cũ sau giờ làm',
@@ -88,8 +116,36 @@ export const READING_LESSONS: ReadingLesson[] = [
       { en: 'It turned out to be an even better way to spend a rainy Saturday.', vi: 'Hóa ra đó lại là cách tuyệt hơn nữa để tận hưởng một thứ Bảy mưa.' },
     ],
   },
+  {
+    id: 'checking-into-hotel',
+    title: 'Nhận phòng khách sạn ở Đà Nẵng',
+    subtitle: 'Mẫu câu hỏi giờ ăn sáng, mật khẩu Wi-Fi và trả phòng trễ.',
+    level: 'A2',
+    category: 'Hội thoại',
+    durationLabel: '3 phút đọc',
+    sentences: [
+      { en: 'Hi, I have a reservation under the name Minh for two nights.', vi: 'Chào bạn, mình có đặt phòng tên Minh cho hai đêm.' },
+      { en: 'The receptionist smiled and handed me the key card for room 504.', vi: 'Lễ tân mỉm cười và đưa cho mình thẻ phòng 504.' },
+      { en: 'She explained that breakfast is served from six thirty until ten.', vi: 'Bạn ấy dặn rằng bữa sáng phục vụ từ 6h30 đến 10h.' },
+      { en: 'Before leaving the desk, I also asked for the Wi-Fi password.', vi: 'Trước khi rời quầy, mình cũng xin luôn mật khẩu Wi-Fi.' },
+    ],
+  },
+  {
+    id: 'fixing-a-late-habit',
+    title: 'Tập đi ngủ sớm hơn mỗi tối',
+    subtitle: 'Từ vựng mô tả lịch sinh hoạt và sự thay đổi tích cực.',
+    level: 'A2',
+    category: 'Đời sống',
+    durationLabel: '3 phút đọc',
+    sentences: [
+      { en: 'For months, I stayed up scrolling on my phone until midnight.', vi: 'Suốt nhiều tháng, mình hay thức khuya lướt điện thoại tới nửa đêm.' },
+      { en: 'Every morning felt rushed because I kept hitting the snooze button.', vi: 'Sáng nào cũng vội vàng vì mình cứ bấm tắt báo thức ngủ tiếp.' },
+      { en: 'Last week, I placed my charger across the room instead of beside my bed.', vi: 'Tuần trước, mình đặt sạc điện thoại ở góc phòng thay vì cạnh giường.' },
+      { en: 'Now I fall asleep earlier and wake up with much more energy.', vi: 'Giờ mình ngủ sớm hơn và dậy với nhiều năng lượng hơn hẳn.' },
+    ],
+  },
 
-  // ===== B1 =====
+  // ===== B1 (5 bài) =====
   {
     id: 'sustainable-learning-pace',
     title: 'Học ít nhưng đều đặn',
@@ -132,8 +188,36 @@ export const READING_LESSONS: ReadingLesson[] = [
       { en: 'Keeping updates concise saves everyone’s time and reduces unnecessary stress.', vi: 'Cập nhật ngắn gọn giúp tiết kiệm thời gian cho mọi người và giảm căng thẳng không cần thiết.' },
     ],
   },
+  {
+    id: 'first-job-interview',
+    title: 'Chuẩn bị cho buổi phỏng vấn đầu tiên',
+    subtitle: 'Kể chuyện ngắn gọn, nhấn mạnh khả năng học nhanh và hợp tác.',
+    level: 'B1',
+    category: 'Công việc',
+    durationLabel: '4 phút đọc',
+    sentences: [
+      { en: 'Before my first job interview, I practiced answering common questions out loud.', vi: 'Trước buổi phỏng vấn đầu tiên, mình luyện trả lời các câu hỏi quen thuộc thành tiếng.' },
+      { en: 'Instead of memorizing long scripts, I wrote down three short stories from class projects.', vi: 'Thay vì học thuộc kịch bản dài, mình ghi lại ba câu chuyện ngắn từ bài tập nhóm.' },
+      { en: 'During the call, speaking clearly mattered more than using fancy vocabulary.', vi: 'Trong buổi gọi, nói rõ ràng quan trọng hơn nhiều so với dùng từ vựng hoa mỹ.' },
+      { en: 'After the interview, I sent a polite thank-you note and kept practicing.', vi: 'Sau phỏng vấn, mình gửi một thư cảm ơn lịch sự và tiếp tục luyện tập.' },
+    ],
+  },
+  {
+    id: 'solo-cafe-work',
+    title: 'Làm việc từ xa ở quán yên tĩnh',
+    subtitle: 'Cân bằng sự tự do với khả năng tự sắp xếp kỷ luật cá nhân.',
+    level: 'B1',
+    category: 'Đời sống',
+    durationLabel: '4 phút đọc',
+    sentences: [
+      { en: 'Working from a cafe occasionally gives me a fresh perspective on stubborn tasks.', vi: 'Thỉnh thoảng làm việc ở quán cà phê cho mình góc nhìn mới với những việc đang bí.' },
+      { en: 'I usually pick a corner seat with good natural light and reliable Wi-Fi.', vi: 'Mình thường chọn chỗ góc có ánh sáng tự nhiên và Wi-Fi ổn định.' },
+      { en: 'To stay focused, I silence non-urgent notifications for ninety minutes.', vi: 'Để tập trung, mình tắt các thông báo không gấp trong chín mươi phút.' },
+      { en: 'When the timer rings, I pack up and feel satisfied with my progress.', vi: 'Khi đồng hồ reo, mình thu dọn và thấy hài lòng với tiến độ đạt được.' },
+    ],
+  },
 
-  // ===== B2 =====
+  // ===== B2 (5 bài) =====
   {
     id: 'art-of-subtle-design',
     title: 'Vẻ đẹp của sự tinh giản',
@@ -176,8 +260,36 @@ export const READING_LESSONS: ReadingLesson[] = [
       { en: 'Developing cultural awareness makes international teamwork noticeably smoother.', vi: 'Rèn sự tinh tế về văn hóa khiến làm việc nhóm quốc tế trôi chảy hơn rõ rệt.' },
     ],
   },
+  {
+    id: 'giving-honest-feedback',
+    title: 'Góp ý thẳng thắn nhưng dễ tiếp nhận',
+    subtitle: 'Từ vựng công sở để xây dựng niềm tin trong đội nhóm.',
+    level: 'B2',
+    category: 'Công việc',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Constructive feedback should target the work itself, never the person behind it.', vi: 'Góp ý mang tính xây dựng nên hướng tới công việc, không bao giờ công kích cá nhân.' },
+      { en: 'Starting with what already works well makes listeners more open to suggestions.', vi: 'Bắt đầu bằng điểm làm tốt khiến người nghe cởi mở đón nhận gợi ý hơn.' },
+      { en: 'Specific examples are far more helpful than vague comments about quality.', vi: 'Ví dụ cụ thể hữu ích hơn nhiều so với những nhận xét chung chung về chất lượng.' },
+      { en: 'When handled with empathy, honest feedback accelerates everyone’s growth.', vi: 'Khi được trao đổi với sự thấu hiểu, góp ý chân thành giúp cả nhóm tiến bộ nhanh hơn.' },
+    ],
+  },
+  {
+    id: 'minimalist-traveling',
+    title: 'Du lịch nhẹ nhàng với một chiếc ba lô',
+    subtitle: 'Luyện cụm danh từ và cách nêu ưu/nhược điểm tự nhiên.',
+    level: 'B2',
+    category: 'Câu chuyện',
+    durationLabel: '4 phút đọc',
+    sentences: [
+      { en: 'Packing only essentials turns out to be surprisingly liberating on short trips.', vi: 'Chỉ mang những món thiết yếu hóa ra lại rất nhẹ nhõm trong các chuyến đi ngắn.' },
+      { en: 'You move smoothly through airports without worrying about lost checked luggage.', vi: 'Bạn di chuyển gọn gàng qua sân bay mà không lo thất lạc hành lý ký gửi.' },
+      { en: 'Traveling light also encourages deliberate choices about what truly matters.', vi: 'Đi gọn nhẹ cũng khuyến khích ta chọn lọc kỹ những gì thực sự cần thiết.' },
+      { en: 'After one week, you rarely miss the extra outfits left behind at home.', vi: 'Sau một tuần, bạn hiếm khi nhớ tới mấy bộ quần áo dư để lại ở nhà.' },
+    ],
+  },
 
-  // ===== C1 =====
+  // ===== C1 (5 bài) =====
   {
     id: 'power-of-active-recall',
     title: 'Tại sao chủ động gợi nhớ lại hiệu quả?',
@@ -192,8 +304,64 @@ export const READING_LESSONS: ReadingLesson[] = [
       { en: 'Consistent retrieval practice ultimately bridges the gap between recognition and fluency.', vi: 'Luyện nhớ lại đều đặn cuối cùng sẽ thu hẹp khoảng cách giữa nhận biết mặt chữ và nói trôi chảy.' },
     ],
   },
+  {
+    id: 'negotiating-expectations',
+    title: 'Quản lý kỳ vọng trong dự án dài hạn',
+    subtitle: 'Lối diễn đạt sắc sảo, chuyên nghiệp trong môi trường quốc tế.',
+    level: 'C1',
+    category: 'Công việc',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Ambitious timelines are rarely risky by themselves; silent assumptions are.', vi: 'Tiến độ tham vọng tự thân hiếm khi rủi ro; điều nguy hiểm nằm ở những giả định ngầm.' },
+      { en: 'Articulate leaders surface constraints early to mitigate last-minute surprises.', vi: 'Người dẫn dắt rõ ràng luôn nêu sớm giới hạn để giảm thiểu bất ngờ phút chót.' },
+      { en: 'Keeping stakeholders on the same page requires steady, transparent updates.', vi: 'Giữ các bên hiểu thống nhất đòi hỏi những cập nhật đều đặn và minh bạch.' },
+      { en: 'Ultimately, trust is forged through reliable follow-through rather than bold promises.', vi: 'Cuối cùng, niềm tin được xây bằng việc làm đúng cam kết chứ không phải lời hứa lớn.' },
+    ],
+  },
+  {
+    id: 'value-of-boredom',
+    title: 'Khoảng lặng và sức sáng tạo',
+    subtitle: 'Từ vựng C1 bàn về nhịp nghỉ của bộ não hiện đại.',
+    level: 'C1',
+    category: 'Đời sống',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'We routinely fill every idle minute with feeds, podcasts, and fleeting headlines.', vi: 'Chúng ta thường lấp kín mọi phút rảnh bằng bảng tin, podcast và tiêu đề thoáng qua.' },
+      { en: 'Yet unscheduled silence allows scattered impressions to coalesce into original insight.', vi: 'Thế nhưng sự yên lặng không lên lịch lại cho phép các mảnh ý tưởng kết tinh thành sáng kiến.' },
+      { en: 'Taking a phone-free walk often unlocks solutions that hours of staring could not.', vi: 'Đi dạo không cầm điện thoại thường mở ra lời giải mà hàng giờ ngồi nhìn màn hình không thấy.' },
+      { en: 'In a noisy culture, quiet reflection has become a quietly radical skill.', vi: 'Giữa văn hóa ồn ào, suy ngẫm yên tĩnh đã trở thành một kỹ năng khác biệt đầy sức mạnh.' },
+    ],
+  },
+  {
+    id: 'nuance-in-translation',
+    title: 'Sắc thái không thể dịch sát nghĩa',
+    subtitle: 'Cảm nhận sự tinh tế giữa hai ngôn ngữ Anh–Việt.',
+    level: 'C1',
+    category: 'Hội thoại',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Every language divides human experience along slightly different emotional lines.', vi: 'Mỗi ngôn ngữ phân chia trải nghiệm con người theo những đường ranh cảm xúc hơi khác nhau.' },
+      { en: 'Word-for-word translation preserves surface logic while silently stripping away warmth.', vi: 'Dịch từng chữ giữ được nghĩa bề mặt nhưng âm thầm lấy mất sự ấm áp.' },
+      { en: 'True fluency emerges when you absorb whole collocations instead of isolated entries.', vi: 'Sự trôi chảy thực thụ nảy sinh khi bạn thấm cả cụm từ thay vì từng từ rời rạc.' },
+      { en: 'That subtle shift lets you speak with both precision and genuine personality.', vi: 'Chuyển biến tinh tế đó giúp bạn nói vừa chuẩn xác vừa có cá tính riêng.' },
+    ],
+  },
+  {
+    id: 'urban-green-spaces',
+    title: 'Không gian xanh giữa lòng đô thị',
+    subtitle: 'Bài đọc kiểu IELTS Reading về quy hoạch và sức khỏe tinh thần.',
+    level: 'C1',
+    category: 'Đời sống',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Well-designed parks offer far more than aesthetic relief amidst dense concrete towers.', vi: 'Công viên thiết kế tốt mang lại nhiều hơn vẻ đẹp dịu mắt giữa những khối bê tông dày đặc.' },
+      { en: 'They serve as democratic meeting grounds that foster social cohesion and calm.', vi: 'Chúng là không gian gặp gỡ chung giúp nuôi dưỡng sự gắn kết cộng đồng và bình yên.' },
+      { en: 'Studies consistently link accessible tree cover to measurable drops in urban heat.', vi: 'Nhiều nghiên cứu liên tục gắn tán cây xanh dễ tiếp cận với mức giảm nhiệt đô thị rõ rệt.' },
+      { en: 'Investing in green infrastructure is therefore a pragmatic long-term public health choice.', vi: 'Vì vậy, đầu tư hạ tầng xanh là lựa chọn thực tế lâu dài cho sức khỏe cộng đồng.' },
+    ],
+  },
 
-  // ===== C2 =====
+  // ===== C2 (5 bài) =====
   {
     id: 'ephemeral-motivation',
     title: 'Nghệ thuật đi đường dài với ngôn ngữ',
@@ -206,6 +374,62 @@ export const READING_LESSONS: ReadingLesson[] = [
       { en: 'Those who attain eloquent command of a language rarely rely on sporadic bursts of willpower.', vi: 'Những người đạt tới khả năng diễn đạt sâu sắc hiếm khi dựa vào những đợt ý chí bùng phát nhất thời.' },
       { en: 'Instead, they weave ubiquitous, low-friction exposure into the quiet fabric of everyday life.', vi: 'Thay vào đó, họ đan cài việc tiếp xúc tự nhiên, nhẹ nhàng vào nhịp sống bình dị mỗi ngày.' },
       { en: 'Fluency arrives understatedly — not with fireworks, but as a calm shift in how you think.', vi: 'Sự trôi chảy đến một cách lặng lẽ — không phô trương, mà như một chuyển biến êm ái trong tư duy.' },
+    ],
+  },
+  {
+    id: 'craft-of-simplicity',
+    title: 'Sự giản dị được mài giũa kỹ lưỡng',
+    subtitle: 'Phân biệt giữa sơ sài và tinh giản sâu sắc.',
+    level: 'C2',
+    category: 'Công việc',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'True simplicity is seldom effortless; it is the visible residue of ruthless editing.', vi: 'Sự giản dị thực thụ hiếm khi dễ dàng; đó là kết quả còn lại sau quá trình gọt giũa khắt khe.' },
+      { en: 'An understated sentence lingers in memory longer than a paragraph burdened with ornament.', vi: 'Một câu nói tinh giản đọng lại trong trí nhớ lâu hơn cả đoạn văn nặng nề hoa mỹ.' },
+      { en: 'Clarity honors the reader’s finite attention while preserving intellectual depth.', vi: 'Sự rõ ràng tôn trọng sự chú ý hữu hạn của người đọc mà vẫn giữ nguyên chiều sâu tư tưởng.' },
+      { en: 'Mastery, in writing as in design, often lies in knowing precisely what to leave out.', vi: 'Bậc thầy, trong viết lách cũng như thiết kế, thường nằm ở chỗ biết chính xác nên lược bỏ điều gì.' },
+    ],
+  },
+  {
+    id: 'resilience-of-curiosity',
+    title: 'Sự tò mò như một điểm tựa bền bỉ',
+    subtitle: 'Đọc cảm thụ văn phong tự sự giàu hình ảnh.',
+    level: 'C2',
+    category: 'Câu chuyện',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Where rigid ambition falters under setback, gentle curiosity quietly adapts.', vi: 'Nơi tham vọng cứng nhắc chùn bước trước thất bại, sự tò mò dịu dàng lại lặng lẽ thích nghi.' },
+      { en: 'Viewing each unfamiliar idiom as a clue rather than a test dissolves unnecessary anxiety.', vi: 'Xem mỗi thành ngữ lạ như một manh mối thay vì bài kiểm tra giúp tan biến nỗi lo không đáng có.' },
+      { en: 'Over years, this buoyant stance transforms study from obligation into lifelong companionship.', vi: 'Qua nhiều năm, tâm thế nhẹ nhàng ấy biến việc học từ nghĩa vụ thành người bạn đồng hành suốt đời.' },
+      { en: 'The finest learners remain humble explorers long after others presume they have arrived.', vi: 'Những người học xuất sắc nhất vẫn giữ lòng khiêm nhường khám phá ngay cả khi người khác tưởng đã tới đích.' },
+    ],
+  },
+  {
+    id: 'digital-architecture-calm',
+    title: 'Kiến trúc số tôn trọng sự tĩnh lặng',
+    subtitle: 'Từ vựng C2 về công nghệ vị nhân sinh.',
+    level: 'C2',
+    category: 'Công việc',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Too many modern interfaces clamor for urgency where none genuinely exists.', vi: 'Quá nhiều giao diện hiện đại cố tạo cảm giác gấp gáp nơi thực ra chẳng hề cần thiết.' },
+      { en: 'By contrast, calm tools recede gracefully so human thought remains the protagonist.', vi: 'Ngược lại, những công cụ điềm tĩnh biết lùi lại tinh tế để tư duy con người luôn là nhân vật chính.' },
+      { en: 'A translucent surface that softens contrast invites reflection rather than fatigue.', vi: 'Một bề mặt trong mờ làm dịu độ tương phản gợi mở sự suy ngẫm thay vì mệt mỏi.' },
+      { en: 'Software achieves elegance when its craft feels quietly indispensable yet never intrusive.', vi: 'Phần mềm đạt tới sự thanh lịch khi nó thực sự hữu ích mà chưa từng gây phiền nhiễu.' },
+    ],
+  },
+  {
+    id: 'rhythm-of-conversation',
+    title: 'Nhịp điệu của một cuộc trò chuyện hay',
+    subtitle: 'Khám phá nghệ thuật lắng nghe và đáp lời đầy tinh tế.',
+    level: 'C2',
+    category: 'Hội thoại',
+    durationLabel: '5 phút đọc',
+    sentences: [
+      { en: 'Memorable conversation unfolds like unhurried music rather than a rapid volley of facts.', vi: 'Một cuộc trò chuyện đáng nhớ trôi đi như bản nhạc thong thả chứ không phải màn bắn thông tin.' },
+      { en: 'A well-timed pause signals genuine attention far more eloquently than rehearsed praise.', vi: 'Một khoảng ngắt đúng lúc thể hiện sự lắng nghe chân thành sâu sắc hơn nhiều lời khen soạn sẵn.' },
+      { en: 'When both speakers stay attuned to subtext, ordinary remarks acquire quiet resonance.', vi: 'Khi cả hai đều cảm được hàm ý, những câu nói bình thường cũng mang âm vang nhẹ nhàng.' },
+      { en: 'Ultimately, fluency finds its highest grace in making another person feel understood.', vi: 'Cuối cùng, sự lưu loát đẹp nhất là khi nó giúp người đối diện cảm thấy được thấu hiểu.' },
     ],
   },
 ];

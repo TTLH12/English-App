@@ -11,6 +11,12 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { FONT_SERIF, GLASS_BLUR_WEB, type ThemePalette } from '../theme/theme';
 
+/**
+ * Beveled mirror-glass card:
+ * - Bright top & left specular edges + cool cyan/violet bottom & right rim
+ * - Subtle top glossy sheen strip (zero native blur overhead)
+ * - Full CSS backdrop-filter + multi-layer inset shadows on Web
+ */
 export const PaperCard: React.FC<{
   theme: ThemePalette;
   style?: StyleProp<ViewStyle>;
@@ -21,13 +27,24 @@ export const PaperCard: React.FC<{
       styles.card,
       {
         backgroundColor: theme.card,
-        borderColor: theme.border,
+        borderTopColor: theme.cardRimTop,
+        borderLeftColor: theme.cardRimTop,
+        borderRightColor: theme.cardRimBottom,
+        borderBottomColor: theme.cardRimBottom,
         shadowColor: theme.shadowColor,
       },
+      Platform.OS === 'web'
+        ? ({ boxShadow: theme.glassBoxShadowWeb } as object)
+        : null,
       GLASS_BLUR_WEB,
       style,
     ]}
   >
+    {/* Subtle mirror sheen across top edge */}
+    <View
+      pointerEvents="none"
+      style={[styles.cardSheen, { backgroundColor: theme.cardSheenTop }]}
+    />
     {children}
   </View>
 );
@@ -60,7 +77,19 @@ export const Badge: React.FC<{
   color: string;
   style?: StyleProp<ViewStyle>;
 }> = ({ label, bg, color, style }) => (
-  <View style={[styles.badge, { backgroundColor: bg }, style]}>
+  <View
+    style={[
+      styles.badge,
+      {
+        backgroundColor: bg,
+        borderTopColor: 'rgba(255,255,255,0.75)',
+        borderLeftColor: 'rgba(255,255,255,0.6)',
+        borderRightColor: 'rgba(255,255,255,0.2)',
+        borderBottomColor: 'rgba(255,255,255,0.2)',
+      },
+      style,
+    ]}
+  >
     <Text style={[styles.badgeText, { color }]}>{label}</Text>
   </View>
 );
@@ -78,19 +107,35 @@ export const PrimaryButton: React.FC<{
       ? theme.accent
       : variant === 'soft'
       ? theme.aquaSoft
-      : theme.surface;
+      : theme.cardHighlight;
   const color =
     variant === 'solid'
       ? theme.accentInk
       : variant === 'soft'
       ? theme.aqua
       : theme.ink;
-  const borderColor =
+  const rimTop =
     variant === 'solid'
-      ? 'rgba(255,255,255,0.48)'
+      ? 'rgba(255,255,255,0.75)'
+      : 'rgba(255,255,255,0.92)';
+  const rimBottom =
+    variant === 'solid'
+      ? 'rgba(92,62,220,0.45)'
       : variant === 'soft'
-      ? 'rgba(56,212,200,0.45)'
-      : theme.border;
+      ? 'rgba(54,214,203,0.55)'
+      : theme.cardRimBottom;
+
+  const webShadow =
+    Platform.OS === 'web'
+      ? ({
+          boxShadow:
+            variant === 'solid'
+              ? theme.btnSolidShadowWeb
+              : variant === 'soft'
+              ? theme.btnSoftShadowWeb
+              : theme.glassBoxShadowWeb,
+        } as object)
+      : null;
 
   return (
     <Pressable
@@ -99,15 +144,32 @@ export const PrimaryButton: React.FC<{
         styles.button,
         {
           backgroundColor: bg,
-          borderColor,
+          borderTopColor: rimTop,
+          borderLeftColor: rimTop,
+          borderRightColor: rimBottom,
+          borderBottomColor: rimBottom,
           shadowColor: variant === 'solid' ? theme.accent : theme.shadowColor,
-          opacity: pressed ? 0.86 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
+          opacity: pressed ? 0.88 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
+        webShadow,
         variant !== 'solid' ? GLASS_BLUR_WEB : null,
         style,
       ]}
     >
+      {/* Glossy pill highlight line */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.btnSheen,
+          {
+            backgroundColor:
+              variant === 'solid'
+                ? 'rgba(255,255,255,0.34)'
+                : 'rgba(255,255,255,0.62)',
+          },
+        ]}
+      />
       {icon ? <Feather name={icon} size={16} color={color} /> : null}
       <Text style={[styles.buttonText, { color }]}>{label}</Text>
     </Pressable>
@@ -118,13 +180,18 @@ export const ProgressBar: React.FC<{
   theme: ThemePalette;
   value: number; // 0..1
   height?: number;
-}> = ({ theme, value, height = 8 }) => {
+}> = ({ theme, value, height = 9 }) => {
   const clamped = Math.max(0, Math.min(1, value));
   return (
     <View
       style={[
         styles.progressTrack,
-        { backgroundColor: theme.surface, borderColor: theme.border, height },
+        {
+          backgroundColor: theme.surfaceStrong,
+          borderTopColor: 'rgba(255,255,255,0.85)',
+          borderBottomColor: 'rgba(255,255,255,0.45)',
+          height,
+        },
       ]}
     >
       <View
@@ -160,22 +227,29 @@ export const PageTitle: React.FC<{
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1.2,
-    borderRadius: 20,
+    borderWidth: 1.5,
+    borderRadius: 22,
     padding: 16,
+    overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.16,
-        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.2,
+        shadowRadius: 18,
       },
       android: {
-        elevation: 2,
-      },
-      web: {
-        boxShadow: '0 8px 28px rgba(88, 76, 152, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.72)',
+        elevation: 3,
       },
     }),
+  },
+  cardSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 14,
+    right: 14,
+    height: 1.5,
+    borderRadius: 99,
+    opacity: 0.9,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -201,6 +275,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 99,
+    borderWidth: 0.8,
     alignSelf: 'flex-start',
   },
   badgeText: {
@@ -216,20 +291,26 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 99,
-    borderWidth: 1.2,
+    borderWidth: 1.4,
+    overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.22,
-        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.26,
+        shadowRadius: 14,
       },
       android: {
-        elevation: 2,
-      },
-      web: {
-        boxShadow: '0 6px 18px rgba(108, 84, 240, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45)',
+        elevation: 3,
       },
     }),
+  },
+  btnSheen: {
+    position: 'absolute',
+    top: 2,
+    left: 18,
+    right: 18,
+    height: 3,
+    borderRadius: 99,
   },
   buttonText: {
     fontSize: 14,

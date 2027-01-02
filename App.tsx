@@ -118,6 +118,10 @@ const AppShell: React.FC = () => {
         pointerEvents="none"
         style={[styles.orbThree, { backgroundColor: theme.orbThree }]}
       />
+      <View
+        pointerEvents="none"
+        style={[styles.orbFour, { backgroundColor: theme.orbFour }]}
+      />
 
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'bottom']}>
         <StatusBar style={theme.mode === 'night' ? 'light' : 'dark'} />
@@ -326,7 +330,15 @@ const styles = StyleSheet.create({
     height: 300,
     borderRadius: 150,
     bottom: -80,
-    left: 40,
+    left: 20,
+  },
+  orbFour: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    bottom: 120,
+    right: -40,
   },
   loader: {
     flex: 1,

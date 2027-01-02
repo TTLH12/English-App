@@ -9,8 +9,12 @@ export interface ThemePalette {
   orbOne: string;
   orbTwo: string;
   orbThree: string;
+  orbFour: string;
   card: string;
   cardHighlight: string;
+  cardSheenTop: string;
+  cardRimTop: string;
+  cardRimBottom: string;
   surface: string;
   surfaceStrong: string;
   border: string;
@@ -32,74 +36,96 @@ export interface ThemePalette {
   dangerSoft: string;
   tabBg: string;
   shadowColor: string;
+  glassBoxShadowWeb: string;
+  btnSolidShadowWeb: string;
+  btnSoftShadowWeb: string;
 }
 
-// Light frosted-glass iridescent palette (inspired by TidyTacts)
+// Mirror-glass iridescent palette modeled closely after TidyTacts
 export const PAPER_THEME: ThemePalette = {
   mode: 'paper',
-  bg: '#E8ECF7',
+  bg: '#DFE4F2',
   bgGradientWeb:
-    'radial-gradient(circle at 12% 14%, rgba(255, 224, 214, 0.75) 0%, transparent 45%), radial-gradient(circle at 86% 18%, rgba(164, 226, 255, 0.68) 0%, transparent 46%), radial-gradient(circle at 80% 82%, rgba(196, 174, 255, 0.58) 0%, transparent 50%), radial-gradient(circle at 18% 85%, rgba(160, 240, 230, 0.52) 0%, transparent 45%), linear-gradient(145deg, #ECE8F3 0%, #E1ECF8 50%, #E6EAF6 100%)',
-  orbOne: 'rgba(255, 208, 224, 0.45)',
-  orbTwo: 'rgba(130, 224, 242, 0.42)',
-  orbThree: 'rgba(166, 138, 255, 0.38)',
-  card: 'rgba(255, 255, 255, 0.56)',
-  cardHighlight: 'rgba(255, 255, 255, 0.78)',
-  surface: 'rgba(255, 255, 255, 0.42)',
-  surfaceStrong: 'rgba(255, 255, 255, 0.66)',
-  border: 'rgba(255, 255, 255, 0.78)',
-  borderGlow: 'rgba(132, 102, 255, 0.55)',
-  ink: '#1E1B2E',
-  muted: '#4D4B66',
-  subtle: '#777594',
-  accent: '#7C5CFF',
-  accentAlt: '#38D4C8',
-  accentSoft: 'rgba(124, 92, 255, 0.14)',
+    'radial-gradient(circle at 10% 8%, #FFE2D2 0%, rgba(255,226,210,0) 42%), radial-gradient(circle at 88% 12%, #B5DCFF 0%, rgba(181,220,255,0) 44%), radial-gradient(circle at 78% 80%, #C6B4FF 0%, rgba(198,180,255,0) 48%), radial-gradient(circle at 14% 86%, #A6F3EB 0%, rgba(166,243,235,0) 44%), linear-gradient(145deg, #F0E6EA 0%, #D9E6F6 50%, #D6E0F5 100%)',
+  orbOne: 'rgba(255, 210, 194, 0.72)',
+  orbTwo: 'rgba(128, 224, 248, 0.62)',
+  orbThree: 'rgba(162, 130, 255, 0.56)',
+  orbFour: 'rgba(98, 232, 216, 0.50)',
+  card: 'rgba(255, 255, 255, 0.34)',
+  cardHighlight: 'rgba(255, 255, 255, 0.58)',
+  cardSheenTop: 'rgba(255, 255, 255, 0.55)',
+  cardRimTop: 'rgba(255, 255, 255, 0.96)',
+  cardRimBottom: 'rgba(122, 196, 255, 0.60)',
+  surface: 'rgba(255, 255, 255, 0.28)',
+  surfaceStrong: 'rgba(255, 255, 255, 0.54)',
+  border: 'rgba(255, 255, 255, 0.88)',
+  borderGlow: 'rgba(130, 102, 255, 0.72)',
+  ink: '#18162B',
+  muted: '#42405C',
+  subtle: '#656484',
+  accent: '#7D5BFF',
+  accentAlt: '#36D6CB',
+  accentSoft: 'rgba(125, 91, 255, 0.16)',
   accentInk: '#FFFFFF',
-  aqua: '#1BB5AE',
-  aquaSoft: 'rgba(56, 212, 200, 0.18)',
-  success: '#178A68',
-  successSoft: 'rgba(46, 204, 152, 0.18)',
-  warn: '#B06A14',
-  warnSoft: 'rgba(247, 186, 84, 0.22)',
-  danger: '#C23D54',
-  dangerSoft: 'rgba(235, 92, 118, 0.18)',
-  tabBg: 'rgba(255, 255, 255, 0.62)',
-  shadowColor: 'rgba(84, 76, 148, 0.22)',
+  aqua: '#14AFA8',
+  aquaSoft: 'rgba(54, 214, 203, 0.26)',
+  success: '#128562',
+  successSoft: 'rgba(46, 204, 152, 0.22)',
+  warn: '#A8620F',
+  warnSoft: 'rgba(247, 186, 84, 0.26)',
+  danger: '#BD344E',
+  dangerSoft: 'rgba(235, 92, 118, 0.22)',
+  tabBg: 'rgba(255, 255, 255, 0.44)',
+  shadowColor: 'rgba(72, 62, 134, 0.28)',
+  glassBoxShadowWeb:
+    '0 14px 36px rgba(84, 72, 152, 0.20), 0 2px 6px rgba(84, 72, 152, 0.08), inset 0 2px 2px rgba(255, 255, 255, 0.92), inset 2px 0 3px rgba(255, 255, 255, 0.72), inset 0 -4px 14px rgba(122, 198, 255, 0.34), inset -2px -2px 10px rgba(176, 138, 255, 0.24)',
+  btnSolidShadowWeb:
+    '0 10px 26px rgba(125, 91, 255, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.72), inset 0 -4px 8px rgba(72, 34, 210, 0.35)',
+  btnSoftShadowWeb:
+    '0 8px 22px rgba(54, 214, 203, 0.32), inset 0 2px 2px rgba(255, 255, 255, 0.85), inset 0 -3px 8px rgba(20, 175, 168, 0.22)',
 };
 
-// Deep midnight iridescent glass palette
 export const NIGHT_THEME: ThemePalette = {
   mode: 'night',
-  bg: '#11101E',
+  bg: '#0E0D1B',
   bgGradientWeb:
-    'radial-gradient(circle at 12% 15%, rgba(124, 92, 255, 0.28) 0%, transparent 45%), radial-gradient(circle at 86% 20%, rgba(56, 212, 200, 0.22) 0%, transparent 46%), radial-gradient(circle at 80% 82%, rgba(208, 112, 255, 0.22) 0%, transparent 50%), linear-gradient(155deg, #100F1D 0%, #16182B 55%, #111324 100%)',
-  orbOne: 'rgba(124, 92, 255, 0.26)',
-  orbTwo: 'rgba(56, 212, 200, 0.20)',
-  orbThree: 'rgba(214, 112, 255, 0.20)',
-  card: 'rgba(28, 27, 48, 0.62)',
-  cardHighlight: 'rgba(42, 40, 72, 0.72)',
-  surface: 'rgba(255, 255, 255, 0.08)',
-  surfaceStrong: 'rgba(255, 255, 255, 0.14)',
-  border: 'rgba(255, 255, 255, 0.18)',
-  borderGlow: 'rgba(148, 122, 255, 0.65)',
-  ink: '#F4F3FF',
-  muted: '#B8B6D6',
-  subtle: '#8B89AD',
+    'radial-gradient(circle at 12% 10%, rgba(132, 92, 255, 0.38) 0%, transparent 45%), radial-gradient(circle at 86% 18%, rgba(54, 214, 203, 0.30) 0%, transparent 46%), radial-gradient(circle at 78% 82%, rgba(220, 110, 255, 0.28) 0%, transparent 50%), linear-gradient(155deg, #0C0B18 0%, #15172E 55%, #0F1224 100%)',
+  orbOne: 'rgba(132, 92, 255, 0.36)',
+  orbTwo: 'rgba(54, 214, 203, 0.28)',
+  orbThree: 'rgba(220, 110, 255, 0.28)',
+  orbFour: 'rgba(84, 170, 255, 0.24)',
+  card: 'rgba(255, 255, 255, 0.09)',
+  cardHighlight: 'rgba(255, 255, 255, 0.16)',
+  cardSheenTop: 'rgba(255, 255, 255, 0.18)',
+  cardRimTop: 'rgba(255, 255, 255, 0.42)',
+  cardRimBottom: 'rgba(116, 208, 255, 0.36)',
+  surface: 'rgba(255, 255, 255, 0.07)',
+  surfaceStrong: 'rgba(255, 255, 255, 0.15)',
+  border: 'rgba(255, 255, 255, 0.24)',
+  borderGlow: 'rgba(158, 128, 255, 0.72)',
+  ink: '#F7F6FF',
+  muted: '#C6C3E4',
+  subtle: '#9693BC',
   accent: '#9A7CFF',
   accentAlt: '#48E0D4',
-  accentSoft: 'rgba(154, 124, 255, 0.22)',
+  accentSoft: 'rgba(154, 124, 255, 0.26)',
   accentInk: '#FFFFFF',
-  aqua: '#48E0D4',
-  aquaSoft: 'rgba(72, 224, 212, 0.2)',
-  success: '#5EE3B5',
-  successSoft: 'rgba(94, 227, 181, 0.18)',
-  warn: '#F5C469',
-  warnSoft: 'rgba(245, 196, 105, 0.18)',
-  danger: '#FF8599',
-  dangerSoft: 'rgba(255, 133, 153, 0.18)',
-  tabBg: 'rgba(20, 19, 36, 0.72)',
-  shadowColor: 'rgba(0, 0, 0, 0.45)',
+  aqua: '#56ECE0',
+  aquaSoft: 'rgba(72, 224, 212, 0.24)',
+  success: '#68EDBF',
+  successSoft: 'rgba(94, 227, 181, 0.22)',
+  warn: '#FFD073',
+  warnSoft: 'rgba(245, 196, 105, 0.22)',
+  danger: '#FF90A2',
+  dangerSoft: 'rgba(255, 133, 153, 0.22)',
+  tabBg: 'rgba(18, 17, 36, 0.62)',
+  shadowColor: 'rgba(0, 0, 0, 0.52)',
+  glassBoxShadowWeb:
+    '0 16px 38px rgba(0, 0, 0, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.38), inset 1.5px 0 2px rgba(255, 255, 255, 0.22), inset 0 -4px 14px rgba(100, 190, 255, 0.22)',
+  btnSolidShadowWeb:
+    '0 10px 26px rgba(132, 92, 255, 0.48), inset 0 2px 2px rgba(255, 255, 255, 0.52)',
+  btnSoftShadowWeb:
+    '0 8px 22px rgba(54, 214, 203, 0.34), inset 0 2px 2px rgba(255, 255, 255, 0.38)',
 };
 
 export function getTheme(mode: ThemeMode): ThemePalette {
@@ -122,7 +148,10 @@ export const FONT_SANS = Platform.select({
 
 export const GLASS_BLUR_WEB =
   Platform.OS === 'web'
-    ? ({ backdropFilter: 'blur(18px) saturate(140%)', WebkitBackdropFilter: 'blur(18px) saturate(140%)' } as object)
+    ? ({
+        backdropFilter: 'blur(22px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+      } as object)
     : {};
 
 export const LEVEL_LABELS: Record<

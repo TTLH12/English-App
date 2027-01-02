@@ -6,14 +6,16 @@ import { READING_LESSONS } from '../data/lessons';
 import { lookupWordFromText } from '../services/dictionary';
 import { speakEnglish, stopSpeaking } from '../services/speech';
 import { FONT_SERIF } from '../theme/theme';
-import type { ReadingLesson } from '../types';
+import type { CEFRLevel, ReadingLesson } from '../types';
 import { Badge, PageTitle, PaperCard, PrimaryButton } from '../components/UI';
 
 const SPEEDS = [0.75, 1.0, 1.25, 1.5];
+const LEVEL_FILTERS: Array<'ALL' | CEFRLevel> = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export const ReadScreen: React.FC = () => {
   const { state, theme, openWord, markReadingDone } = useApp();
   const [selected, setSelected] = useState<ReadingLesson | null>(null);
+  const [levelFilter, setLevelFilter] = useState<'ALL' | CEFRLevel>('ALL');
   const [activeSentence, setActiveSentence] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1.0);
   const [showVi, setShowVi] = useState(true);
@@ -214,6 +216,11 @@ export const ReadScreen: React.FC = () => {
     );
   }
 
+  const visibleLessons =
+    levelFilter === 'ALL'
+      ? READING_LESSONS
+      : READING_LESSONS.filter((l) => l.level === levelFilter);
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: 'transparent' }}
@@ -227,8 +234,47 @@ export const ReadScreen: React.FC = () => {
         subtitle="Chạm vào bất kỳ từ nào trong bài để tra nghĩa và lưu vào sổ ôn tập."
       />
 
+      {/* Level Filter Chips */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginBottom: 14 }}
+        contentContainerStyle={{ gap: 6 }}
+      >
+        {LEVEL_FILTERS.map((lv) => {
+          const active = levelFilter === lv;
+          const cnt =
+            lv === 'ALL'
+              ? READING_LESSONS.length
+              : READING_LESSONS.filter((l) => l.level === lv).length;
+          return (
+            <Pressable
+              key={lv}
+              onPress={() => setLevelFilter(lv)}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: active ? theme.accent : theme.card,
+                  borderColor: active ? theme.accent : theme.border,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  color: active ? theme.accentInk : theme.ink,
+                }}
+              >
+                {lv === 'ALL' ? `Tất cả (${cnt})` : `${lv} (${cnt})`}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
       <View style={{ gap: 12 }}>
-        {READING_LESSONS.map((lesson) => {
+        {visibleLessons.map((lesson) => {
           const isMatch = lesson.level === state.selectedLevel;
           const isDone = state.completedReadingIds.includes(lesson.id);
           return (
@@ -382,5 +428,11 @@ const styles = StyleSheet.create({
   cardSub: {
     fontSize: 13,
     lineHeight: 19,
+  },
+  filterChip: {
+    borderWidth: 1.2,
+    borderRadius: 99,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
   },
 });
