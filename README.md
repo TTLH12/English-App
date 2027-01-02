@@ -7,7 +7,7 @@
 | Nền tảng | Cách dùng nhanh |
 | --- | --- |
 | **Web (mọi máy)** | Mở trực tiếp: **[english-app-for-student.vercel.app](https://english-app-for-student.vercel.app)** |
-| **Android (.apk)** | Tải bản `VOCA-arm64.apk` (~25 MB) từ mục **[Releases](https://github.com/TTLH12/English-App/releases)** hoặc cài trực tiếp |
+| **Android (.apk)** | **[Tải VOCA-arm64.apk (~25 MB)](https://github.com/TTLH12/English-App/raw/main/VOCA-arm64.apk)** và cài trực tiếp |
 | **Windows / macOS / Linux** | Mở link Web bằng **Chrome / Edge** → bấm biểu tượng **Cài đặt ứng dụng (Install app)** trên thanh địa chỉ để ghim thành app riêng |
 | **iPhone / iPad (iOS)** | Mở link Web bằng **Safari** → **Chia sẻ** → **Thêm vào MH chính** |
 
